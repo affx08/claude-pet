@@ -84,7 +84,8 @@ case "$os" in
         say "AppImages need FUSE 2. If it won't start, install it (Arch: sudo pacman -S fuse2, Ubuntu: sudo apt install libfuse2t64)"
       fi
       case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) say "Add ~/.local/bin to your PATH to run 'claude-pet' from a terminal" ;; esac
-      nohup "$BIN" >/dev/null 2>&1 &
+      # detach fully so closing this terminal doesn't take Clawd with it
+      if command -v setsid >/dev/null 2>&1; then setsid "$BIN" >/dev/null 2>&1 < /dev/null & else nohup "$BIN" >/dev/null 2>&1 & fi
     fi
     ;;
   *) die "this script is for macOS and Linux. On Windows, run: irm https://raw.githubusercontent.com/$REPO/main/install.ps1 | iex" ;;
