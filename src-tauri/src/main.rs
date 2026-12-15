@@ -636,9 +636,8 @@ fn main() {
         if std::env::var_os("GDK_BACKEND").is_none() && std::env::var_os("DISPLAY").is_some() {
             std::env::set_var("GDK_BACKEND", "x11");
         }
-        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1"); // transparent windows render blank on some GPUs otherwise
-        }
+        // WEBKIT_DISABLE_DMABUF_RENDERER is left alone: forcing it on made the transparent window leave
+        // trails (old bubbles, confetti smears) under XWayland. Set it yourself only if Clawd shows up as a blank box.
     }
 
     // opening the app again while it runs brings Clawd back

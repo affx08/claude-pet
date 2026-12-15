@@ -100,7 +100,7 @@ It works wherever Claude Code reads that settings file: the CLI, the Code tab in
 
 ## Platform notes
 
-On Linux, Clawd runs under X11 and on Wayland desktops such as GNOME, KDE, Hyprland and Sway. On Wayland it goes through XWayland, because Wayland doesn't let an app move its own window and the parachute depends on that. A `GDK_BACKEND` you've set yourself is respected. GNOME needs the AppIndicator extension to show the tray icon.
+On Linux, Clawd runs under X11 and on Wayland desktops such as GNOME, KDE, Hyprland and Sway. On Wayland it goes through XWayland, because Wayland doesn't let an app move its own window and the parachute depends on that. A `GDK_BACKEND` you've set yourself is respected. GNOME needs the AppIndicator extension to show the tray icon. If Clawd ever shows up as a blank or black box (reported with some NVIDIA drivers), start it with `WEBKIT_DISABLE_DMABUF_RENDERER=1 claude-pet`.
 
 On macOS it stays out of the Dock; use the menu bar icon or right-click Clawd. On Windows the window lets clicks through everywhere except on Clawd.
 
