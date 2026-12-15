@@ -1,0 +1,164 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
+  font: 600 12px/1.3 ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif; }
+
+#pet { position: absolute; left: 40px; bottom: 0; width: 120px; height: 120px; cursor: grab; }
+#pet.m-held { cursor: grabbing; }
+#sprite { position: absolute; inset: 0; width: 120px; height: 120px; overflow: visible; }
+#sprite * { transform-box: view-box; }
+
+/* ---------- speech bubble ---------- */
+#bubble { position: absolute; left: 100px; bottom: 126px; transform: translate(-50%, 6px) scale(.9); max-width: 184px;
+  padding: 6px 10px; border-radius: 12px; background: #FFFDF8; color: #3B2A24; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; }
+#bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px;
+  background: inherit; transform: rotate(45deg); }
+#bubble.show { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; cursor: pointer; }
+#bubble.alert { background: #D97757; color: #fff; }
+#bubble .dots::after { content: "…"; animation: dots 1.2s steps(4) infinite; display: inline-block; width: 1.1em; overflow: hidden; vertical-align: bottom; }
+@keyframes dots { from { width: 0 } to { width: 1.1em } }
+.m-chute ~ #bubble, body.chute #bubble { opacity: 0 !important; }
+
+/* ---------- face parts chosen by JS ---------- */
+.eye-open, .eye-happy, .eye-closed, .m-smile, .m-grin, .m-o, .m-flat, .m-sad, #laptop, .dumb, #chute { display: none; }
+#pet[data-eyes=open] .eye-open, #pet[data-eyes=happy] .eye-happy, #pet[data-eyes=closed] .eye-closed { display: inline; }
+#pet[data-mouth=smile] .m-smile, #pet[data-mouth=grin] .m-grin, #pet[data-mouth=o] .m-o,
+#pet[data-mouth=flat] .m-flat, #pet[data-mouth=sad] .m-sad { display: inline; }
+.pupil { transition: transform .18s ease-out; }
+
+/* ---------- always: breathing + blinking ---------- */
+#body { transform-origin: 60px 104px; animation: breathe 3.2s ease-in-out infinite; }
+.eye { transform-origin: center 63px; animation: blink 5.3s infinite; }
+#eyeR { animation-delay: .04s; }
+#armL { transform-origin: 31px 67px; } #armR { transform-origin: 89px 67px; }
+#legL { transform-origin: 49px 96px; } #legR { transform-origin: 71px 96px; }
+#root { transform-origin: 60px 112px; }
+#spark { transform-origin: 60px 22px; animation: twinkle 4s ease-in-out infinite; }
+@keyframes breathe { 0%,100% { transform: scale(1,1) } 50% { transform: scale(.985,1.035) } }
+@keyframes blink { 0%,93%,100% { transform: scaleY(1) } 95.5% { transform: scaleY(.08) } }
+@keyframes twinkle { 0%,100% { transform: rotate(0) scale(1) } 50% { transform: rotate(45deg) scale(1.12) } }
+
+/* ---------- states ---------- */
+.st-sleep #body { animation: breathe-deep 4.8s ease-in-out infinite; }
+.st-sleep #root { transform: translateY(4px); }
+.st-sleep #spark { animation: none; opacity: .45; }
+@keyframes breathe-deep { 0%,100% { transform: scale(1.02,.95) } 50% { transform: scale(.98,1.03) } }
+
+.st-working #laptop { display: inline; }
+.st-working .pupil { transform: translate(0, 3.2px) !important; }
+.st-working #armL { animation: type .26s ease-in-out infinite alternate; }
+.st-working #armR { animation: type .26s ease-in-out infinite alternate-reverse; }
+.st-working #root { animation: bob 1.4s ease-in-out infinite; }
+.st-working #spark { animation: spin .9s linear infinite; }
+.st-working .logo { animation: glow 1.6s ease-in-out infinite; }
+@keyframes type { from { transform: rotate(-8deg) translateY(0) } to { transform: rotate(-14deg) translateY(-3px) } }
+@keyframes bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-1.5px) } }
+@keyframes spin { to { transform: rotate(360deg) } }
+@keyframes glow { 50% { opacity: .35 } }
+
+.st-waiting #root { animation: sway 1.8s ease-in-out infinite; }
+.st-waiting #armR { animation: wave .5s ease-in-out infinite alternate; }
+.st-prompt #root { animation: bounce .7s cubic-bezier(.3,0,.4,1) infinite; }
+.st-prompt #armL { transform: rotate(135deg); } .st-prompt #armR { transform: rotate(-135deg); }
+.st-prompt #spark { animation: spin .5s linear infinite; stroke: #FFD36E; }
+@keyframes sway { 0%,100% { transform: rotate(-4deg) } 50% { transform: rotate(4deg) } }
+@keyframes wave { from { transform: rotate(-120deg) } to { transform: rotate(-135deg) } }
+@keyframes bounce { 0%,100% { transform: translateY(0) } 45% { transform: translateY(-10px) } }
+
+/* ---------- actions (after states so they win) ---------- */
+.a-yawn #body { animation: yawn-body 2.6s ease-in-out; }
+.a-yawn #armL { animation: arm-up-l 2.6s ease-in-out; } .a-yawn #armR { animation: arm-up-r 2.6s ease-in-out; }
+.a-yawn .m-o { transform-origin: 60px 79px; animation: yawn-mouth 2.6s ease-in-out; }
+@keyframes yawn-body { 0%,100% { transform: scale(1) } 40%,70% { transform: scale(.94,1.1) } }
+@keyframes arm-up-l { 0%,100% { transform: rotate(0) } 35%,75% { transform: rotate(135deg) } }
+@keyframes arm-up-r { 0%,100% { transform: rotate(0) } 35%,75% { transform: rotate(-135deg) } }
+@keyframes yawn-mouth { 0%,100% { transform: scale(.4) } 40%,70% { transform: scale(1.5,1.7) } }
+
+.a-stretch #body { animation: stretch 2s ease-in-out; }
+.a-stretch #armL { animation: arm-up-l 2s ease-in-out; } .a-stretch #armR { animation: arm-up-r 2s ease-in-out; }
+@keyframes stretch { 0%,100% { transform: scale(1) } 30%,70% { transform: scale(.9,1.16) } 50% { transform: scale(.9,1.16) rotate(4deg) } }
+
+.a-exercise #root { animation: jack .8s ease-in-out 4; }
+.a-exercise #armL { animation: jack-l .8s ease-in-out 4; } .a-exercise #armR { animation: jack-r .8s ease-in-out 4; }
+.a-exercise #legL { animation: leg-l .8s ease-in-out 4; } .a-exercise #legR { animation: leg-r .8s ease-in-out 4; }
+@keyframes jack { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-14px) } }
+@keyframes jack-l { 0%,100% { transform: rotate(10deg) } 50% { transform: rotate(140deg) } }
+@keyframes jack-r { 0%,100% { transform: rotate(-10deg) } 50% { transform: rotate(-140deg) } }
+@keyframes leg-l { 50% { transform: rotate(18deg) } } @keyframes leg-r { 50% { transform: rotate(-18deg) } }
+
+.a-squats .dumb { display: inline; }
+.a-squats #body { animation: squat .8s ease-in-out 4; }
+.a-squats #armL { animation: lift-l .8s ease-in-out 4; } .a-squats #armR { animation: lift-r .8s ease-in-out 4; }
+@keyframes squat { 0%,100% { transform: scale(1) } 50% { transform: translateY(6px) scale(1.06,.88) } }
+@keyframes lift-l { 0%,100% { transform: rotate(0) } 50% { transform: rotate(110deg) } }
+@keyframes lift-r { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-110deg) } }
+
+.a-spin #root { transform-origin: 60px 72px; animation: spin-hop 1s cubic-bezier(.4,0,.3,1); }
+@keyframes spin-hop { 0% { transform: translateY(0) rotate(0) } 50% { transform: translateY(-22px) rotate(180deg) } 100% { transform: translateY(0) rotate(360deg) } }
+.a-backflip #root { transform-origin: 60px 72px; animation: backflip 1.2s cubic-bezier(.3,0,.3,1); }
+@keyframes backflip { 0% { transform: translateY(0) } 15% { transform: translateY(4px) scale(1.08,.9) } 55% { transform: translateY(-40px) rotate(-200deg) } 90% { transform: translateY(0) rotate(-360deg) } 100% { transform: rotate(-360deg) } }
+
+.a-dance #root { animation: dance .8s ease-in-out 4; }
+.a-dance #armL { animation: arm-up-l .8s ease-in-out 4; } .a-dance #armR { animation: arm-up-r .8s ease-in-out 4 .4s; }
+@keyframes dance { 0%,100% { transform: rotate(-10deg) } 25% { transform: translateY(-6px) } 50% { transform: rotate(10deg) } 75% { transform: translateY(-6px) } }
+
+.a-excited #root, .a-done #root { animation: hop .45s cubic-bezier(.3,0,.4,1) 4; }
+.a-excited #armL, .a-done #armL { transform: rotate(135deg); } .a-excited #armR, .a-done #armR { transform: rotate(-135deg); }
+.a-hop #root, .a-happy #root, .a-alert #root { animation: hop .55s cubic-bezier(.3,0,.4,1); }
+.a-happy #armR { animation: wave .25s ease-in-out 4 alternate; }
+@keyframes hop { 0%,100% { transform: translateY(0) scale(1) } 15% { transform: translateY(2px) scale(1.08,.9) } 50% { transform: translateY(-18px) scale(.95,1.06) } }
+
+.a-wave #armR { animation: wave .4s ease-in-out 5 alternate; }
+.a-look .pupil { animation: look 3s ease-in-out; }
+@keyframes look { 0%,100% { transform: translate(0,0) } 20%,40% { transform: translate(-3.5px,-1px) } 60%,80% { transform: translate(3.5px,-1px) } }
+.a-sneeze #body { animation: sneeze 1.7s ease-in; }
+@keyframes sneeze { 0% { transform: scale(1) } 55% { transform: rotate(-8deg) scale(.96,1.06) } 70% { transform: rotate(10deg) translateY(3px) scale(1.06,.92) } 100% { transform: scale(1) } }
+.a-sad #root { animation: droop 1.6s ease-in-out; }
+@keyframes droop { 30%,80% { transform: translateY(4px) scale(1.03,.94) } }
+.a-shrug #armL { animation: shrug-l 1.3s ease-in-out; } .a-shrug #armR { animation: shrug-r 1.3s ease-in-out; }
+@keyframes shrug-l { 30%,70% { transform: rotate(70deg) } } @keyframes shrug-r { 30%,70% { transform: rotate(-70deg) } }
+.a-land #root { animation: land .4s ease-out; }
+@keyframes land { 30% { transform: scale(1.22,.78) } 70% { transform: scale(.95,1.05) } }
+
+/* ---------- physics modes ---------- */
+.m-held #root { animation: dangle 1.2s ease-in-out infinite; transform-origin: 60px 30px; }
+.m-held #legL { animation: kick .35s ease-in-out infinite alternate; } .m-held #legR { animation: kick .35s ease-in-out infinite alternate-reverse; }
+.m-held #armL { transform: rotate(40deg); } .m-held #armR { transform: rotate(-40deg); }
+@keyframes dangle { 0%,100% { transform: rotate(-6deg) } 50% { transform: rotate(6deg) } }
+@keyframes kick { from { transform: rotate(-18deg) } to { transform: rotate(18deg) } }
+.m-fall #armL { transform: rotate(130deg); } .m-fall #armR { transform: rotate(-130deg); }
+.m-fall #legL, .m-tumble #legL { animation: kick .18s linear infinite alternate; } .m-fall #legR { animation: kick .18s linear infinite alternate-reverse; }
+.m-tumble #root { transform-origin: 60px 72px; animation: spin .7s linear infinite; }
+.m-chute #chute { display: block; position: absolute; left: 0; top: -88px; width: 120px; height: 100px; overflow: visible;
+  transform-origin: 60px 100px; animation: chute-open .45s cubic-bezier(.3,1.6,.5,1), chute-sway 2.4s ease-in-out .45s infinite; }
+.m-chute #sprite { transform-origin: 60px 0; animation: chute-sway 2.4s ease-in-out .45s infinite; }
+.m-chute #armL { transform: rotate(140deg); } .m-chute #armR { transform: rotate(-140deg); }
+.m-chute #legL { animation: kick .9s ease-in-out infinite alternate; } .m-chute #legR { animation: kick .9s ease-in-out infinite alternate-reverse; }
+@keyframes chute-open { from { transform: scale(.1,.2) } to { transform: scale(1) } }
+@keyframes chute-sway { 0%,100% { transform: rotate(-5deg) } 50% { transform: rotate(5deg) } }
+.m-walk #root { animation: bob .32s ease-in-out infinite; }
+.m-walk #root { rotate: calc(var(--dir, 1) * 4deg); }
+.m-walk #legL { animation: step .32s ease-in-out infinite alternate; } .m-walk #legR { animation: step .32s ease-in-out infinite alternate-reverse; }
+.m-walk .pupil { transform: translate(calc(var(--dir, 1) * 3px), 0) !important; }
+@keyframes step { from { transform: translateY(0) } to { transform: translateY(-4px) } }
+
+/* ---------- particles ---------- */
+#fx { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.p { position: absolute; font-weight: 800; animation: rise 1.8s ease-out forwards; text-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.p.z { color: #8FA7D6; font-size: 15px; animation: zzz 2.6s ease-out forwards; }
+.p.heart { color: #F0667A; font-size: 16px; }
+.p.spark { color: #FFB84D; font-size: 15px; }
+.p.note { color: #9B7BD4; font-size: 15px; }
+.p.bang { color: #E2533B; font-size: 22px; font-weight: 900; animation: pop 1s ease-out forwards; }
+.p.q { color: #7A8794; font-size: 18px; }
+.p.sweat { width: 6px; height: 9px; background: #7CC4F2; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%; animation: drip 1.2s ease-in forwards; }
+.p.confetti { width: 6px; height: 8px; border-radius: 1px; animation: confetti 1.6s cubic-bezier(.2,.6,.4,1) forwards; }
+@keyframes rise { from { transform: translate(0,0) scale(.6); opacity: 0 } 15% { opacity: 1 } to { transform: translate(var(--dx,0), -46px) scale(1.1); opacity: 0 } }
+@keyframes zzz { from { transform: translate(0,0) scale(.6); opacity: 0 } 20% { opacity: .95 } to { transform: translate(24px,-40px) scale(1.3); opacity: 0 } }
+@keyframes pop { 0% { transform: scale(0) } 30% { transform: scale(1.3) } 60% { transform: scale(1) } 100% { opacity: 0 } }
+@keyframes drip { from { transform: translate(0,0); opacity: 1 } to { transform: translate(var(--dx,4px), 22px); opacity: 0 } }
+@keyframes confetti { from { transform: translate(0,0) rotate(0); opacity: 1 } to { transform: translate(var(--dx), var(--dy)) rotate(540deg); opacity: 0 } }
+
+@media (prefers-reduced-motion: reduce) {
+  #body, .eye, #spark, .st-working #root, .st-waiting #root, .st-prompt #root { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+}

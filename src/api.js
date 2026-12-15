@@ -1,0 +1,27 @@
+// Thin bridge to the Rust side. Outside Tauri (opening the HTML in a browser) it becomes a no-op
+// with a demo mode, so the look can be tweaked without building the app.
+(function () {
+  const T = window.__TAURI__;
+  if (T) {
+    window.api = {
+      on: (ch, fn) => T.event.listen(ch, (e) => fn(e.payload)),
+      call: (cmd, args) => T.core.invoke(cmd, args),
+    };
+    return;
+  }
+  const handlers = {};
+  let pos = { x: 300, y: 500 };
+  window.api = {
+    demo: true,
+    on: (ch, fn) => { (handlers[ch] = handlers[ch] || []).push(fn); },
+    emit: (ch, d) => (handlers[ch] || []).forEach((f) => f(d)),
+    call: async (cmd, a) => {
+      if (cmd === 'hello') return { cfg: { gravity: true, answerInPet: true, sound: false, size: 1 }, mood: { state: 'idle' } };
+      if (cmd === 'bounds') return { ...pos, w: 200, h: 210, floor: 500, top: 0, minX: 0, maxX: 800 };
+      if (cmd === 'move_to') pos = { x: a.x, y: a.y };
+      if (cmd === 'current_prompt') return window.DEMO_PROMPT || null;
+      if (cmd === 'card_answer') console.log('answer', JSON.stringify(a.r));
+      return null;
+    },
+  };
+})();

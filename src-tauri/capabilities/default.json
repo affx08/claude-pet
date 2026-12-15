@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Lets the pet and prompt card listen for events",
+  "windows": ["pet", "card"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}

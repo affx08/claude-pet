@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="pet.css">
+</head>
+<body>
+<div id="bubble" role="status" aria-live="polite"></div>
+<div id="pet" class="st-idle" data-eyes="open" data-mouth="smile" title="Drag me · click me · right-click for menu">
+  <svg id="chute" viewBox="0 0 120 100" aria-hidden="true">
+    <g id="canopy">
+      <path d="M8 46 Q60 -14 112 46 Q99 38 86 46 Q73 38 60 46 Q47 38 34 46 Q21 38 8 46Z" fill="#F4E9DC" stroke="#C2603F" stroke-width="2"/>
+      <path d="M34 46 Q36 8 60 4 Q47 20 47 42Z M86 46 Q84 8 60 4 Q73 20 73 42Z" fill="#D97757"/>
+      <g stroke="#8a5a44" stroke-width="1"><line x1="9" y1="46" x2="24" y2="132"/><line x1="111" y1="46" x2="96" y2="132"/><line x1="47" y1="44" x2="24" y2="132"/><line x1="73" y1="44" x2="96" y2="132"/></g>
+    </g>
+  </svg>
+  <svg id="sprite" viewBox="0 0 120 120" aria-label="Claude Pet">
+    <ellipse id="shadow" cx="60" cy="114" rx="28" ry="4" fill="#000" opacity=".18"/>
+    <g id="root">
+      <rect id="legL" x="44" y="94" width="11" height="17" rx="5" fill="#B95E40"/>
+      <rect id="legR" x="65" y="94" width="11" height="17" rx="5" fill="#B95E40"/>
+      <g id="body">
+        <g id="armL"><ellipse cx="27" cy="76" rx="7.5" ry="11" fill="#C66A4B"/><g class="dumb"><rect x="17" y="85" width="20" height="4" rx="2" fill="#555"/><rect x="15" y="82" width="5" height="10" rx="2" fill="#333"/><rect x="34" y="82" width="5" height="10" rx="2" fill="#333"/></g></g>
+        <g id="armR"><ellipse cx="93" cy="76" rx="7.5" ry="11" fill="#C66A4B"/><g class="dumb"><rect x="83" y="85" width="20" height="4" rx="2" fill="#555"/><rect x="81" y="82" width="5" height="10" rx="2" fill="#333"/><rect x="100" y="82" width="5" height="10" rx="2" fill="#333"/></g></g>
+        <g id="antenna">
+          <path d="M60 40 Q58 32 60 26" stroke="#B95E40" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <g id="spark" stroke="#FFB27A" stroke-width="2.6" stroke-linecap="round">
+            <line x1="60" y1="15" x2="60" y2="29"/><line x1="53" y1="22" x2="67" y2="22"/><line x1="55" y1="17" x2="65" y2="27"/><line x1="65" y1="17" x2="55" y2="27"/>
+          </g>
+        </g>
+        <rect x="25" y="37" width="70" height="66" rx="31" fill="#D97757"/>
+        <ellipse cx="60" cy="88" rx="21" ry="12" fill="#E99A7E"/>
+        <g id="face">
+          <g class="eye-open">
+            <g class="eye" id="eyeL"><ellipse cx="47" cy="63" rx="8" ry="9.5" fill="#fff"/><g class="pupil"><circle cx="47" cy="64" r="4.6" fill="#2B1B17"/><circle cx="48.6" cy="62" r="1.6" fill="#fff"/></g></g>
+            <g class="eye" id="eyeR"><ellipse cx="73" cy="63" rx="8" ry="9.5" fill="#fff"/><g class="pupil"><circle cx="73" cy="64" r="4.6" fill="#2B1B17"/><circle cx="74.6" cy="62" r="1.6" fill="#fff"/></g></g>
+          </g>
+          <g class="eye-happy" stroke="#2B1B17" stroke-width="3" fill="none" stroke-linecap="round"><path d="M40 66 Q47 57 54 66"/><path d="M66 66 Q73 57 80 66"/></g>
+          <g class="eye-closed" stroke="#2B1B17" stroke-width="3" fill="none" stroke-linecap="round"><path d="M40 63 Q47 69 54 63"/><path d="M66 63 Q73 69 80 63"/></g>
+          <ellipse cx="37" cy="75" rx="5.5" ry="3.2" fill="#F08A86" opacity=".65"/>
+          <ellipse cx="83" cy="75" rx="5.5" ry="3.2" fill="#F08A86" opacity=".65"/>
+          <path class="m-smile" d="M54 76 Q60 82 66 76" stroke="#5A2A22" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <path class="m-grin" d="M52 75 Q60 88 68 75Z" fill="#5A2A22"/>
+          <ellipse class="m-o" cx="60" cy="79" rx="4" ry="5" fill="#5A2A22"/>
+          <path class="m-flat" d="M56 78 L64 78" stroke="#5A2A22" stroke-width="2.6" stroke-linecap="round"/>
+          <path class="m-sad" d="M54 81 Q60 75 66 81" stroke="#5A2A22" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        </g>
+      </g>
+      <g id="laptop">
+        <path d="M36 86 L84 86 L80 104 L40 104Z" fill="#4A4A55"/>
+        <rect x="30" y="103" width="60" height="5" rx="2.5" fill="#6B6B78"/>
+        <g stroke="#FFB27A" stroke-width="1.8" stroke-linecap="round" class="logo"><line x1="60" y1="90" x2="60" y2="100"/><line x1="55" y1="95" x2="65" y2="95"/><line x1="56.5" y1="91.5" x2="63.5" y2="98.5"/><line x1="63.5" y1="91.5" x2="56.5" y2="98.5"/></g>
+      </g>
+    </g>
+  </svg>
+  <div id="fx"></div>
+</div>
+<script src="api.js"></script>
+<script src="pet.js"></script>
+</body>
+</html>
