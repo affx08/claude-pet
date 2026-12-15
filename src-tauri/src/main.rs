@@ -202,10 +202,50 @@ fn float_window(app: &AppHandle, label: &str, url: &str, focus: bool) {
         .visible_on_all_workspaces(true)
         .focused(focus)
         .accept_first_mouse(true)
+        .visible(!cfg!(target_os = "linux")) // Linux: shown by make_overlay once it's typed as a utility window
         .build();
-    if let Err(e) = built {
-        eprintln!("Claude Pet: {label} window failed: {e}");
+    match built {
+        Ok(w) => make_overlay(&w, focus),
+        Err(e) => eprintln!("Claude Pet: {label} window failed: {e}"),
     }
+}
+
+/// Clawd's windows are overlays, not apps: keep them out of Alt+Tab, Win+Tab, KDE/GNOME task
+/// switchers and Mission Control. `skip_taskbar` alone only hides the taskbar button.
+fn make_overlay(w: &WebviewWindow, focus: bool) {
+    let win = w.clone();
+    // GTK and AppKit must be touched on the main thread; the card is often created from the hook server thread
+    let _ = w.run_on_main_thread(move || {
+        #[cfg(target_os = "linux")]
+        if let Ok(g) = win.gtk_window() {
+            use gtk::prelude::*;
+            // a utility window: no task switcher, no taskbar, no pager, and it can still take keyboard focus
+            g.set_type_hint(gtk::gdk::WindowTypeHint::Utility);
+            g.set_skip_taskbar_hint(true);
+            g.set_skip_pager_hint(true);
+            g.set_focus_on_map(focus);
+            let _ = win.show();
+        }
+        #[cfg(target_os = "windows")]
+        if let Ok(h) = win.hwnd() {
+            use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW};
+            // a tool window never appears in Alt+Tab or Win+Tab
+            unsafe {
+                let h = h.0 as _;
+                let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+                SetWindowLongPtrW(h, GWL_EXSTYLE, (ex | WS_EX_TOOLWINDOW as isize) & !(WS_EX_APPWINDOW as isize));
+            }
+        }
+        #[cfg(target_os = "macos")]
+        if let Ok(ns) = win.ns_window() {
+            use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior as B};
+            // stays put in Mission Control, skips window cycling, rides along on every Space and over full-screen apps
+            let ns = unsafe { &*(ns as *const NSWindow) };
+            #[allow(unused_unsafe)]
+            unsafe { ns.setCollectionBehavior(B::CanJoinAllSpaces | B::Stationary | B::IgnoresCycle | B::FullScreenAuxiliary) };
+        }
+        let _ = (&win, focus);
+    });
 }
 
 fn show_card(app: &AppHandle) {
@@ -624,8 +664,10 @@ fn create_pet(app: &AppHandle) -> tauri::Result<()> {
         .visible_on_all_workspaces(true)
         .focused(false)
         .accept_first_mouse(true) // macOS: grab the pet on the first click
+        .visible(!cfg!(target_os = "linux"))
         .build()?;
     let _ = pet.set_zoom(cfg.size);
+    make_overlay(&pet, false);
     Ok(())
 }
 
