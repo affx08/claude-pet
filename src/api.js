@@ -16,6 +16,9 @@
     on: (ch, fn) => { (handlers[ch] = handlers[ch] || []).push(fn); },
     emit: (ch, d) => (handlers[ch] || []).forEach((f) => f(d)),
     call: async (cmd, a) => {
+      // docs/media/stage.html hosts this page in an iframe and plays the Rust side
+      const stage = window.parent !== window && window.parent.stageApi;
+      if (stage) return stage(cmd, a, window);
       if (cmd === 'hello') return { cfg: { gravity: true, answerInPet: true, sound: false, size: 1 }, mood: { state: 'idle' } };
       if (cmd === 'bounds') return { ...pos, w: 200, h: 210, floor: 500, top: 0, minX: 0, maxX: 800 };
       if (cmd === 'move_to') pos = { x: a.x, y: a.y };

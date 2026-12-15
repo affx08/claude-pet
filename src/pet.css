@@ -107,6 +107,8 @@ body.chute #bubble { opacity: 0 !important; }
 @keyframes land { 30% { transform: scale(1.2,.75) } 70% { transform: scale(.95,1.06) } }
 
 /* ---------- physics modes ---------- */
+#shadow { transition: opacity .2s steps(2); }
+.m-held #shadow, .m-fall #shadow, .m-tumble #shadow, .m-chute #shadow { opacity: 0; } /* no floor shadow in the air */
 .m-held #root { transform-origin: 60px 52px; animation: sway 1.2s ease-in-out infinite; }
 .m-held .leg.a, .m-fall .leg.a, .m-tumble .leg.a, .m-chute .leg.a { animation: kick .3s steps(1) infinite; }
 .m-held .leg.b, .m-fall .leg.b, .m-tumble .leg.b, .m-chute .leg.b { animation: kick .3s steps(1) infinite -.15s; }

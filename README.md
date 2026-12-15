@@ -1,88 +1,118 @@
-<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="160" alt="Clawd, the Claude Code mascot"></p>
+<p align="center">
+  <img src="docs/media/hero.gif" width="800" alt="Clawd parachutes onto a desktop taskbar, lands, and waves">
+</p>
 
 <h1 align="center">Claude Pet</h1>
 
-<p align="center">Clawd, the little pixel mascot from the Claude Code banner, living on your desktop and keeping you company while Claude works.<br>
-macOS · Windows · Linux. Built with Tauri (Rust) on the system webview: a fraction of an Electron app's memory, near-zero CPU when idle.</p>
+<p align="center">
+  Clawd, the pixel crab from the Claude Code banner, living on your desktop.<br>
+  It types while Claude works, naps when nothing's going on, and lets you answer Claude's questions without switching windows.
+</p>
 
----
-
-## What it does
-
-**It reacts to Claude**
-- 💻 **Claude working** → Clawd types on a tiny pixel laptop, and a speech bubble with a blinking terminal cursor says what Claude is doing ("Editing main.rs", "Running a command").
-- ✋ **Claude needs you** → it jumps and waves, and a card pops up next to it so you can answer without switching windows.
-- 🎉 **Task done** → confetti, a happy dance and a soft chime.
-- 😴 **Nothing going on** → after a few minutes it yawns and falls asleep (sooner late at night), breathing slowly with floating Zzz.
-- Several Claude sessions at once are tracked together, and the menu shows how many are working.
-
-**Answer Claude from the pet.** A small card styled like Claude Code's own terminal picker (`❯` rows, `[x]` checkboxes, keycaps) handles everything that normally waits in the terminal:
-- **Questions** (`AskUserQuestion`): every option is clickable, multi-select works, and a "Type something" row takes your own answer.
-- **Permission prompts**: see the command, diff or URL, then pick **Yes**, **Yes, don't ask again** or **No** (optionally saying what to do instead).
-- **Plans** (`ExitPlanMode`): read the plan, then **Yes, auto-accept edits**, **Yes, ask per edit**, or **Keep planning** with feedback.
-- Keyboard: number keys pick, Enter sends, Esc hands it back to the terminal. The card never steals focus while you're typing elsewhere.
-
-**It's alive**
-- Everything is pixel art, including the parachute, dumbbells, hearts, sparkles and Zzz.
-- Breathes, blinks, and its eyes follow your cursor.
-- Does random things on its own: yawns, stretches, jumping jacks, squats with dumbbells, spins, backflips, dances, sneezes, waves, looks around, walks along the bottom of the screen, and says little things.
-- **Drag it anywhere.** Let go in mid-air and it opens a parachute and drifts down. Throw it and it tumbles, bounces off the screen edges, then pulls the chute.
-- Click it for hearts, double-click for excitement, click four times for a spin. Rub the cursor over it to pet it (it purrs).
-- Turn gravity off in the menu and it stays wherever you put it.
-
-**Menu** (right-click the pet or use the tray icon): tricks, nap/wake, gravity, sounds, size (Small → Huge), start at login, connect/disconnect Claude Code, hide for 30 minutes.
+<p align="center">
+  <a href="https://github.com/affx08/claude-pet/releases/latest"><img src="https://img.shields.io/github/v/release/affx08/claude-pet?color=D97757&label=release" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-262624" alt="macOS, Windows and Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/affx08/claude-pet?color=262624" alt="MIT license"></a>
+</p>
 
 ## Install
 
-Download the file for your system from [**Releases**](../../releases/latest):
+On macOS, with Homebrew:
 
-| System | File |
-|---|---|
-| macOS (Apple Silicon / Intel) | `Claude.Pet_x.y.z_aarch64.dmg` / `_x64.dmg` |
-| Windows | `.msi` or `-setup.exe` |
-| Linux (any distro) | `.AppImage` (`chmod +x` it and run) |
-| Debian / Ubuntu | `.deb` |
-| Fedora / openSUSE | `.rpm` |
+```bash
+brew install --cask affx08/tap/claude-pet
+```
 
-The builds are not code-signed yet. **macOS**: right-click the app → Open the first time. **Windows**: SmartScreen → More info → Run anyway.
+On Windows, with Scoop:
 
-Then **right-click the pet → Connect to Claude Code**. That's it.
+```powershell
+scoop bucket add claude-pet https://github.com/affx08/claude-pet
+scoop install claude-pet
+```
+
+Or with plain PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/affx08/claude-pet/main/install.ps1 | iex
+```
+
+On Linux (any distro), or on macOS without Homebrew:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/affx08/claude-pet/main/install.sh | sh
+```
+
+The script installs the `.deb` on Debian and Ubuntu and the `.rpm` on Fedora and openSUSE. Everywhere else, Arch and CachyOS included, it puts the AppImage in `~/.local/bin` and adds it to your app menu. Run the same line with `sh -s -- uninstall` on the end to remove it.
+
+You can also download a file from the [latest release](https://github.com/affx08/claude-pet/releases/latest) yourself.
+
+Once Clawd shows up, right-click it and pick **Connect to Claude Code**.
+
+## What it does
+
+### Works while Claude works
+
+<img src="docs/media/working.gif" width="800" alt="Clawd types on a pixel laptop while the speech bubble shows Reading README.md, Editing main.rs and Running a command, then throws confetti">
+
+When Claude starts on a task, Clawd pulls out a laptop, and its speech bubble shows each tool call as it happens, like the file Claude is reading or the command it's running. When the task finishes you get confetti and a short chime. If you have several Claude Code sessions going, the menu shows how many are busy.
+
+### Answers Claude for you
+
+<img src="docs/media/prompt.gif" width="800" alt="Clawd jumps and asks for input; a card shows Claude's question with options, the cursor clicks SQLite, and Clawd says SQLite it is">
+
+When Claude needs you, Clawd jumps up and a card opens beside it. The card is styled like Claude Code's own picker and covers everything the terminal would ask you:
+
+- questions, with clickable options, multi-select, and a "Type something" row for your own answer
+- permission prompts, where you see the exact command, diff or URL before answering yes, "yes, don't ask again", or no (optionally with a note telling Claude what to do instead)
+- plans, which you can approve with edits auto-accepted, approve while reviewing each edit, or send back with feedback
+
+<img src="docs/media/cards.png" width="800" alt="A permission card for npm run build and a plan card for adding a dark theme, side by side">
+
+Number keys pick an option, Enter sends, and Esc hands the question back to the terminal. The card doesn't take focus when it opens, so it won't swallow whatever you're typing in another window.
+
+### Has a life of its own
+
+<img src="docs/media/tricks.gif" width="800" alt="Six Clawds doing tricks: yawning, jumping jacks, squats with dumbbells, a backflip, dancing and napping">
+
+Clawd breathes, blinks, and watches your cursor. Every so often it does something on its own: a stretch, a yawn, jumping jacks, squats with tiny dumbbells, a backflip, a dance, a sneeze, or a walk along the bottom of the screen. After a few quiet minutes it falls asleep (sooner late at night) and wakes up when Claude gets busy again.
+
+You can drag it anywhere. Let go in mid-air and it opens a parachute; throw it and it tumbles and bounces off the screen edges first. Click it for hearts, click four times fast for a spin, or rub the cursor back and forth over it to pet it. If you'd rather it stayed exactly where you put it, turn off gravity in the menu.
+
+Right-click Clawd, or use the tray icon, for tricks, naps, gravity, sound, size, start at login, and connecting or disconnecting Claude Code.
 
 ## How it connects
 
-"Connect to Claude Code" adds [hooks](https://docs.claude.com/en/docs/claude-code/hooks) to `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json`). A backup is saved next to it first, your own hooks are kept, and **Disconnect** removes only the pet's entries. Each hook is a `curl` call to `127.0.0.1:47823`, so nothing leaves your machine, and curl already ships with macOS, Windows 10+, Linux and Git Bash.
+**Connect to Claude Code** adds [hooks](https://docs.claude.com/en/docs/claude-code/hooks) to `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR/settings.json` if you set that variable). It backs the file up first and leaves your own hooks alone, and **Disconnect** removes only the pet's entries. Each hook is a `curl` call to `127.0.0.1:47823`, so nothing leaves your machine. curl already ships with macOS, Windows 10 and later, Linux, and Git Bash.
 
-- If the pet isn't running, the hooks fail silently in milliseconds and Claude Code behaves exactly as before.
-- Permission prompts and questions wait in the pet's card for up to 10 minutes. Press **Answer in terminal** (or Esc) to get the normal terminal prompt back. If you press Esc in Claude Code instead, the card disappears.
-- To answer everything in the terminal as usual and keep the pet just for fun, untick **Answer Claude prompts in the pet**.
+If the pet isn't running, the hooks fail within milliseconds and Claude Code carries on as usual. A question waits in the card for up to 10 minutes, and if you press Esc in Claude Code the card closes. To answer everything in the terminal and keep Clawd only for company, untick **Answer Claude prompts in the pet**.
 
-This works everywhere Claude Code runs and reads `~/.claude/settings.json`: the CLI, the Code tab in the Claude desktop app, and the VS Code and JetBrains extensions. The claude.ai chat (web and desktop) has no hook system, so the pet can't see those chats.
+It works wherever Claude Code reads that settings file: the CLI, the Code tab in the Claude desktop app, and the VS Code and JetBrains extensions. Chats on claude.ai and in the desktop app's chat tab have no hooks, so Clawd can't see them.
 
 ## Platform notes
 
-- **Linux**: works on X11 and on Wayland (GNOME, KDE, Hyprland, Sway…). On Wayland the pet runs through XWayland, because native Wayland doesn't let apps move their own windows, and walking and parachuting need that. If `GDK_BACKEND` is already set, it's respected. For the tray icon on GNOME, install the AppIndicator extension.
-- **macOS**: the pet has no Dock icon. Use the menu-bar icon or right-click the pet.
-- **Windows**: transparent and click-through. Only the pet itself catches the mouse.
+On Linux, Clawd runs under X11 and on Wayland desktops such as GNOME, KDE, Hyprland and Sway. On Wayland it goes through XWayland, because Wayland doesn't let an app move its own window and the parachute depends on that. A `GDK_BACKEND` you've set yourself is respected. GNOME needs the AppIndicator extension to show the tray icon.
+
+On macOS it stays out of the Dock; use the menu bar icon or right-click Clawd. On Windows the window lets clicks through everywhere except on Clawd.
+
+The builds aren't code-signed yet. Homebrew and the install scripts take care of that. If you install a downloaded file by hand on macOS, right-click the app and choose Open the first time. On Windows, when SmartScreen warns, click More info and then Run anyway.
 
 ## Build from source
 
-You need [Rust](https://rustup.rs), Node 18+, and on Linux: `webkit2gtk-4.1`, `libappindicator3` (or `libayatana-appindicator3`) and `librsvg2` dev packages.
+You need [Rust](https://rustup.rs), Node 18 or newer, and on Linux the development packages for `webkit2gtk-4.1`, `libappindicator3` (or `libayatana-appindicator3`), and `librsvg2`.
 
 ```bash
 npm install
 npm run dev      # run it
-npm run build    # installers in src-tauri/target/release/bundle
+npm run build    # installers land in src-tauri/target/release/bundle
 cd src-tauri && cargo test
 ```
 
-To tweak the look without building anything, open `src/pet.html` in a browser. It runs in a demo mode; try `api.emit('mood', {state: 'working', label: 'Editing'})` or `play('backflip')` in the console.
+The pet and the card are plain HTML, CSS and SVG in `src/`. They also run in an ordinary browser in a demo mode, so you can work on the art without building the app: open `src/pet.html` and try `api.emit('mood', { state: 'working', label: 'Editing' })` or `play('backflip')` in the console. The Rust side is in `src-tauri/src/`. `main.rs` handles the windows, tray and menu; `server.rs` is the endpoint the hooks call; `bridge.rs` turns hook events into moods and card answers into hook replies; `hooks.rs` edits settings.json.
 
-Layout: `src/` holds the pet and card (plain HTML/CSS/JS, SVG sprite). `src-tauri/src/` holds `main.rs` (windows, tray, menu), `server.rs` (the hook endpoint), `bridge.rs` (hook events → mood, answers → hook replies) and `hooks.rs` (editing settings.json safely).
+The clips on this page are recordings of the real pet and card. `docs/media/stage.html` scripts each scene, and `npm run media` records them with headless Chromium and ffmpeg, so they can be redone whenever the art changes.
 
-## Releasing
-
-Push a tag like `v0.1.1`. GitHub Actions builds macOS (arm64 + x64), Windows, and Linux (x64 + arm64) and attaches them to a release.
+To cut a release, push a tag like `v0.2.1`. GitHub Actions builds for macOS (Apple Silicon and Intel), Windows, and Linux (x64 and ARM), attaches everything to the release, and updates the Scoop manifest.
 
 ---
 
-A fan-made project; not affiliated with or endorsed by Anthropic. Clawd and Claude are Anthropic's; the pixel art here is redrawn from the Claude Code terminal banner. Code is MIT licensed.
+Claude Pet is a fan project and isn't made or endorsed by Anthropic. Clawd and Claude belong to Anthropic; the pixel art here is redrawn from the Claude Code terminal banner. The code is MIT licensed.

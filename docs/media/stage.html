@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Scripted scenes for the README media. Serve the repo root, open /docs/media/stage.html?scene=hero,
+     or run `npm run media` to record every scene to docs/media/*.gif. -->
+<style>
+  :root { --ink: #141413; --paper: #FAF9F5; --clay: #D97757; --grey: #D3D2CC; --bar: #262624;
+    --mono: "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 800px; height: 450px; overflow: hidden; font: 13px/1.3 var(--mono); color: var(--ink);
+    background: radial-gradient(120% 90% at 50% 35%, #DDDCD6 0%, var(--grey) 60%, #C4C3BC 100%); }
+  /* a desktop taskbar so the pet has a floor to land on */
+  #desk { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: var(--bar); display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  #desk i { width: 18px; height: 18px; background: #3A3A37; display: block; }
+  #desk i.on { background: var(--clay); }
+  #desk b { margin-left: auto; color: #9C9A92; font-weight: 500; font-size: 12px; }
+  iframe { position: absolute; border: 0; background: transparent; }
+  iframe.card { filter: drop-shadow(0 10px 16px rgba(0,0,0,.28)); }
+
+  /* name label: paper pill, clay accent bar, pixel-notched corners */
+  .label { position: absolute; display: flex; align-items: stretch; background: var(--paper); opacity: 0;
+    box-shadow: 0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 8px 0 rgba(0,0,0,.12); }
+  .label::before { content: ""; width: 8px; background: var(--clay); }
+  .label div { padding: 9px 14px 10px 12px; }
+  .label strong { display: block; font-size: 22px; letter-spacing: -.01em; }
+  .label span { color: #5E5D59; font-size: 13px; }
+  .label.small strong { font-size: 14px; } .label.small div { padding: 5px 10px 6px 9px; }
+  .label.in { animation: label-in .36s steps(6) forwards; }
+  .label.out { opacity: 1; animation: label-out .24s steps(4) forwards; }
+  @keyframes label-in { from { opacity: 0; transform: translateX(-24px) } to { opacity: 1; transform: none } }
+  @keyframes label-out { to { opacity: 0; transform: translateX(16px) } }
+
+  /* pixel arrow cursor for the prompt scene */
+  #cursor { position: absolute; width: 3px; height: 3px; display: none; transition: left .7s cubic-bezier(.3,.1,.2,1), top .7s cubic-bezier(.3,.1,.2,1);
+    box-shadow: 0 0 #141413,0 3px #141413,3px 3px #141413,0 6px #141413,3px 6px #fff,6px 6px #141413,0 9px #141413,3px 9px #fff,6px 9px #fff,9px 9px #141413,
+      0 12px #141413,3px 12px #fff,6px 12px #fff,9px 12px #fff,12px 12px #141413,0 15px #141413,3px 15px #fff,6px 15px #fff,9px 15px #141413,12px 15px #141413,15px 15px #141413,
+      0 18px #141413,3px 18px #141413,6px 18px #fff,9px 18px #141413,0 21px #141413,9px 21px #141413,12px 21px #141413,12px 24px #141413; }
+  #cursor.click { transform: scale(.85); }
+  .cap { position: absolute; left: 0; right: 0; text-align: center; font-size: 12px; color: #5E5D59; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="desk"><i class="on"></i><i></i><i></i><i></i><b>9:41</b></div>
+  <div id="cursor"></div>
+</div>
+<script>
+const stage = document.getElementById('stage');
+const W = 800, H = 450, FLOOR = H - 34;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const pets = [];
+let card = null, prompt = null;
+
+// plays the Rust side for every iframe (see src/api.js)
+window.stageApi = async (cmd, a, win) => {
+  const p = pets.find((q) => q.el.contentWindow === win);
+  if (p) {
+    if (cmd === 'hello') { win.noLife = true; return { cfg: { gravity: true, answerInPet: true, sound: false, size: p.zoom }, mood: { state: 'idle' } }; }
+    if (cmd === 'bounds') return { x: p.x, y: p.y, w: p.w, h: p.h, floor: FLOOR - p.h, top: -p.h, minX: -p.w * 0.2, maxX: W - p.w * 0.8 };
+    if (cmd === 'move_to') { p.x = a.x; p.y = a.y; place(p); }
+    return null;
+  }
+  if (cmd === 'current_prompt') return win.frameElement.prompt;
+  const frame = [...document.querySelectorAll('iframe')].find((f) => f.contentWindow === win);
+  if (cmd === 'card_size') { frame.style.height = a.h * frame.zoom + 'px'; return null; }
+  if (cmd === 'card_answer') { setTimeout(() => { card.remove(); card = null; }, 120); pets[0] && pets[0].emit('mood', { state: 'idle' }); pets[0] && pets[0].emit('fx', 'happy'); }
+  return null;
+};
+
+function place(p) { p.el.style.left = p.x + 'px'; p.el.style.top = p.y + 'px'; }
+
+// a real pet (src/pet.html) at `zoom`; x is the window's left edge, y defaults to standing on the taskbar
+function addPet(x, zoom = 2, y) {
+  const el = document.createElement('iframe');
+  const p = { el, zoom, w: 200 * zoom, h: 210 * zoom, x, y: y ?? FLOOR - 210 * zoom };
+  el.width = p.w; el.height = p.h; place(p);
+  el.src = '../../src/pet.html';
+  p.ready = new Promise((r) => el.addEventListener('load', () => {
+    el.contentDocument.body.style.zoom = zoom;
+    p.win = el.contentWindow;
+    p.emit = (ch, d) => p.win.api.emit(ch, d);
+    p.run = (code) => p.win.eval(code);
+    p.run('clearTimeout(actionTimer); action = null; render(); window.noLife = true;'); // the stage decides what happens
+    r(p);
+  }));
+  stage.insertBefore(el, document.getElementById('cursor'));
+  pets.push(p);
+  return p;
+}
+
+function addCard(x, y, zoom, data) {
+  prompt = data;
+  card = document.createElement('iframe');
+  card.zoom = zoom; card.prompt = data; card.className = 'card';
+  card.style.cssText = `left:${x}px; top:${y}px; width:${390 * zoom}px; height:${300 * zoom}px`;
+  card.src = '../../src/prompt.html';
+  const ready = new Promise((r) => card.addEventListener('load', () => {
+    const d = card.contentDocument;
+    d.body.style.zoom = zoom;
+    const s = d.createElement('style');
+    s.textContent = '#wrap { filter: none } .opt.fake { background: rgba(255,255,255,.05) } .opt.fake .ptr { visibility: visible }';
+    d.head.appendChild(s);
+    r(card);
+  }));
+  stage.insertBefore(card, document.getElementById('cursor'));
+  return ready;
+}
+
+function label(x, y, title, sub, small) {
+  const el = document.createElement('div');
+  el.className = 'label' + (small ? ' small' : '');
+  el.innerHTML = `<div><strong></strong>${sub ? '<span></span>' : ''}</div>`;
+  el.querySelector('strong').textContent = title;
+  if (sub) el.querySelector('span').textContent = sub;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  stage.appendChild(el);
+  return { show: () => el.classList.add('in'), hide: () => { el.classList.remove('in'); el.classList.add('out'); }, el };
+}
+
+function cursorTo(x, y) { const c = document.getElementById('cursor'); c.style.display = 'block'; c.style.left = x + 'px'; c.style.top = y + 'px'; }
+
+// ---------- scenes (each resolves when done; durations in ms are what the recorder captures) ----------
+const scenes = {
+  // launch shot: Clawd parachutes onto the taskbar, then the name label slides in
+  async hero() {
+    const p = await addPet(40, 2, -560).ready;
+    const tag = label(430, 150, 'Clawd', 'a desktop pet for Claude Code');
+    rolling();
+    p.run('pos = { x: 40, y: -560 }; fall({ x: 40, y: -560, floor: ' + (FLOOR - 420) + ', top: -700, minX: -80, maxX: 480 }, { x: 0.8, y: 1 });');
+    await wait(4900); tag.show();
+    await wait(1500); p.emit('trick', 'wave');
+    await wait(2400);
+  },
+
+  // Claude working: the bubble follows each tool call, then confetti when it stops
+  async working() {
+    const p = await addPet(60).ready;
+    const tag = label(440, 120, 'Works while Claude works', 'every tool call shows up in the bubble', false);
+    rolling();
+    await wait(300); p.emit('mood', { state: 'working', label: 'Thinking…' }); tag.show();
+    await wait(1500); p.emit('mood', { state: 'working', label: 'Reading README.md' });
+    await wait(1500); p.emit('mood', { state: 'working', label: 'Editing main.rs' });
+    await wait(1500); p.emit('mood', { state: 'working', label: 'Running a command' });
+    await wait(1500); p.emit('mood', { state: 'idle' }); p.emit('fx', 'done'); p.run("say('All done! ✓', 3000)");
+    await wait(2800);
+  },
+
+  // Claude asks a question: the card pops up, you click an answer, Clawd is happy
+  async prompt() {
+    const p = await addPet(-40).ready;
+    rolling();
+    await wait(300);
+    p.emit('mood', { state: 'prompt', label: 'I need your input!' }); p.emit('fx', 'alert');
+    await addCard(330, 40, 1.12, { id: 1, kind: 'question', tool: 'AskUserQuestion', project: 'claude-pet', total: 1, input: { questions: [{
+      header: 'Database', question: 'Which database should the sync service use?', multiSelect: false, options: [
+        { label: 'PostgreSQL (Recommended)', description: 'Battle-tested, good JSON support' },
+        { label: 'SQLite', description: 'Zero setup, one file' },
+        { label: 'MongoDB', description: 'Flexible documents' }] }] } });
+    const opts = () => [...card.contentDocument.querySelectorAll('.opt')];
+    const at = (i) => { const r = opts()[i].getBoundingClientRect(), c = card.getBoundingClientRect(); return [c.left + r.left + 150, c.top + r.top + r.height / 2]; }; // rects are already zoomed
+    cursorTo(700, 430);
+    await wait(1200); cursorTo(...at(0)); await wait(700); opts()[0].classList.add('fake');
+    await wait(800); opts()[0].classList.remove('fake'); cursorTo(...at(1)); await wait(700); opts()[1].classList.add('fake');
+    await wait(700); document.getElementById('cursor').classList.add('click'); opts()[1].click();
+    await wait(150); document.getElementById('cursor').classList.remove('click');
+    await wait(400); p.run("say('SQLite it is!', 2400)");
+    await wait(2600);
+  },
+
+  // a grid of tricks it does on its own
+  async tricks() {
+    const cells = [['yawn', 'yawn'], ['exercise', 'jumping jacks'], ['squats', 'squats'], ['backflip', 'backflip'], ['dance', 'dance'], ['sleep', 'nap']];
+    const z = 1.15, list = [];
+    cells.forEach(([t, name], i) => {
+      const col = i % 3, row = Math.floor(i / 3);
+      const x = col * 266 + 133 - 100 * z, y = row * 200 + 180 - 210 * z;
+      const p = addPet(x, z, y); p.trick = t;
+      const l = label(0, 0, name, '', true); l.el.style.left = col * 266 + 133 + 'px'; l.el.style.top = row * 200 + 192 + 'px';
+      l.el.style.translate = '-50% 0'; l.show();
+      list.push(p);
+    });
+    document.getElementById('desk').style.display = 'none';
+    await Promise.all(list.map((p) => p.ready));
+    await wait(200); rolling();
+    for (const round of [0, 1]) {
+      list.forEach((p) => p.trick === 'sleep' ? round === 0 && p.run("sleeping = true; render()") : p.emit('trick', p.trick));
+      await wait(4000);
+    }
+  },
+
+  // still: the permission and plan cards side by side
+  async cards() {
+    document.getElementById('desk').style.display = 'none';
+    await addCard(4, 58, 1, { id: 2, kind: 'permission', tool: 'Bash', project: 'claude-pet', total: 1, canAlways: true,
+      input: { command: 'npm run build && npm test', description: 'Build the app and run the test suite' } });
+    card = null;
+    await addCard(406, 30, 1, { id: 3, kind: 'plan', tool: 'ExitPlanMode', project: 'claude-pet', total: 1,
+      input: { plan: '## Add a dark theme\n\n1. Add a `theme` setting\n2. Move colors into **CSS variables**\n3. Check contrast on all three OSes' } });
+    const a = label(24, 330, 'Permission prompts', 'see the exact command first', true), b = label(426, 380, 'Plans', 'approve, or send feedback', true);
+    a.show(); b.show();
+    await wait(900);
+  },
+};
+
+window.rolling = () => { window.t0 = Date.now() / 1000; }; // the recorder starts the clip here
+window.playScene = async (name) => { await scenes[name](); window.sceneDone = true; };
+const q = new URLSearchParams(location.search).get('scene');
+if (q && !new URLSearchParams(location.search).has('record')) playScene(q);
+</script>
+</body>
+</html>

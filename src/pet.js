@@ -9,6 +9,7 @@ let mood = { state: 'idle', label: '' };
 let cfg = { gravity: true, sound: true, size: 1 };
 let action = null, actionTimer = 0, sleeping = false, mode = null; // mode: held|fall|tumble|chute|walk
 let lastActivity = Date.now(), lastPoke = 0, sayUntil = 0, dir = 1;
+let drag = null, pos = { x: 0, y: 0 }, clicks = [], rub = { d: 0, t: 0, x: 0, y: 0 }; // declared up here: life() reads drag on load
 
 // [eyes, mouth] per state/action/mode
 const FACES = {
@@ -168,7 +169,7 @@ function pick(list) {
 function sleepAfter() { const h = new Date().getHours(); return h >= 23 || h < 6 ? 90e3 : 4 * 60e3; }
 (function life() {
   setTimeout(life, rnd(7000, 17000));
-  if (mode || action || drag) return;
+  if (mode || action || drag || window.noLife) return; // noLife: the docs stage scripts every move
   if (mood.state === 'waiting' && Math.random() < .5) return play('wave');
   if (mood.state === 'working' && Math.random() < .15) return say(['on it!', 'hmm, interesting…', 'almost there', 'typing typing'][Math.floor(rnd(0, 4))], 1800);
   if (mood.state !== 'idle' || sleeping) return;
@@ -194,7 +195,6 @@ api.on('cursor', ({ x, y }) => {
 });
 
 // ---------- dragging, poking, petting ----------
-let drag = null, pos = { x: 0, y: 0 }, clicks = [], rub = { d: 0, t: 0, x: 0, y: 0 };
 const ALL = ['happy', 'excited', 'spin', 'wave', 'hop'];
 
 P.addEventListener('contextmenu', (e) => { e.preventDefault(); call('menu'); });
@@ -322,5 +322,5 @@ async function walk() {
 }
 
 // ---------- boot ----------
-call('hello').then(({ cfg: c, mood: m }) => { cfg = c; mood = m; render(); setTimeout(() => play('wave'), 600); });
+call('hello').then(({ cfg: c, mood: m }) => { cfg = c; mood = m; render(); setTimeout(() => window.noLife || play('wave'), 600); });
 render();

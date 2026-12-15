@@ -3,10 +3,17 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to redo the stable downloads and Scoop manifest for (e.g. v0.2.1)
+        required: true
 permissions:
   contents: write
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 jobs:
   build:
+    if: github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
@@ -44,10 +51,59 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Claude Pet ${{ github.ref_name }}
           releaseBody: |
-            Download the file for your system below, run it, then right-click the pet → **Connect to Claude Code**.
-            - **macOS**: `.dmg` (aarch64 = Apple Silicon, x64 = Intel). Unsigned: right-click the app → Open the first time.
-            - **Windows**: `.msi` or `-setup.exe`. SmartScreen may warn because it's unsigned: More info → Run anyway.
-            - **Linux**: `.AppImage` (any distro, `chmod +x` it), `.deb` (Debian/Ubuntu) or `.rpm` (Fedora/openSUSE).
+            ### Install
+
+            | | |
+            |---|---|
+            | macOS (Homebrew) | `brew install --cask affx08/tap/claude-pet` |
+            | Windows (Scoop) | `scoop bucket add claude-pet https://github.com/affx08/claude-pet` then `scoop install claude-pet` |
+            | Windows (PowerShell) | `irm https://raw.githubusercontent.com/affx08/claude-pet/main/install.ps1 \| iex` |
+            | macOS or Linux | `curl -fsSL https://raw.githubusercontent.com/affx08/claude-pet/main/install.sh \| sh` |
+
+            Or download a file below. Once Clawd shows up, right-click it and pick **Connect to Claude Code**.
+
+            The builds aren't signed yet. On macOS, right-click the app and choose Open the first time (Homebrew and the script handle this for you). On Windows, SmartScreen may warn: click More info, then Run anyway.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+      # a single portable exe for Scoop (the app embeds its own assets)
+      - name: Upload portable Windows exe
+        if: runner.os == 'Windows'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          Copy-Item src-tauri/target/release/claude-pet.exe claude-pet-windows-x64.exe
+          gh release upload $env:TAG claude-pet-windows-x64.exe --clobber -R $env:GITHUB_REPOSITORY
+
+  # stable file names (for Homebrew and "latest" links) and the Scoop manifest
+  publish:
+    needs: build
+    if: always() && (needs.build.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Stable download names
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir dist && cd dist
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*_aarch64.dmg' -p '*_x64.dmg' -p '*_amd64.AppImage' -p '*_aarch64.AppImage' -p '*_x64-setup.exe' -p 'claude-pet-windows-x64.exe'
+          cp *_aarch64.dmg claude-pet-macos-arm64.dmg
+          cp *_x64.dmg claude-pet-macos-x64.dmg
+          cp *_amd64.AppImage claude-pet-linux-x64.AppImage
+          cp *_aarch64.AppImage claude-pet-linux-arm64.AppImage
+          cp *_x64-setup.exe claude-pet-windows-x64-setup.exe
+          gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber \
+            claude-pet-macos-arm64.dmg claude-pet-macos-x64.dmg claude-pet-linux-x64.AppImage claude-pet-linux-arm64.AppImage claude-pet-windows-x64-setup.exe
+      - name: Update Scoop manifest
+        run: |
+          v="${TAG#v}"
+          hash=$(sha256sum dist/claude-pet-windows-x64.exe | cut -d' ' -f1)
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/claude-pet-windows-x64.exe#/claude-pet.exe"
+          jq --arg v "$v" --arg h "$hash" --arg u "$url" '.version = $v | .architecture."64bit".url = $u | .architecture."64bit".hash = $h' \
+            bucket/claude-pet.json > manifest.tmp && mv manifest.tmp bucket/claude-pet.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git diff --quiet; then echo "Scoop manifest already current"; else git commit -am "Scoop: claude-pet $v" && git push; fi
