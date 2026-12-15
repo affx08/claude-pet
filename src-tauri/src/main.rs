@@ -189,6 +189,7 @@ fn show_card(app: &AppHandle) {
                 .skip_taskbar(true)
                 .visible_on_all_workspaces(true)
                 .focused(false) // never steal your keystrokes
+                .accept_first_mouse(true)
                 .build();
             if let Err(e) = built {
                 eprintln!("Claude Pet: card window failed: {e}");
@@ -515,6 +516,7 @@ fn create_pet(app: &AppHandle) -> tauri::Result<()> {
         .skip_taskbar(true)
         .visible_on_all_workspaces(true)
         .focused(false)
+        .accept_first_mouse(true) // macOS: grab the pet on the first click
         .build()?;
     let _ = pet.set_zoom(cfg.size);
     Ok(())
