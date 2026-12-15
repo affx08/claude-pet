@@ -2,7 +2,7 @@
 const P = document.getElementById('pet');
 const bubble = document.getElementById('bubble');
 const fxLayer = document.getElementById('fx');
-const pupils = [...document.querySelectorAll('.pupil')];
+const pupils = [...document.querySelectorAll('.eye-open, .eye-wide')];
 const call = api.call;
 
 let mood = { state: 'idle', label: '' };
@@ -12,12 +12,12 @@ let lastActivity = Date.now(), lastPoke = 0, sayUntil = 0, dir = 1;
 
 // [eyes, mouth] per state/action/mode
 const FACES = {
-  idle: ['open', 'smile'], sleep: ['closed', 'flat'], working: ['open', 'flat'], waiting: ['open', 'o'], prompt: ['open', 'o'],
+  idle: ['open', 'smile'], sleep: ['closed', 'flat'], working: ['open', 'flat'], waiting: ['wide', 'smile'], prompt: ['wide', 'o'],
   yawn: ['closed', 'o'], stretch: ['closed', 'grin'], exercise: ['open', 'grin'], squats: ['open', 'flat'], spin: ['happy', 'grin'],
   backflip: ['happy', 'grin'], dance: ['happy', 'grin'], excited: ['happy', 'grin'], happy: ['happy', 'grin'], done: ['happy', 'grin'],
-  look: ['open', 'smile'], wave: ['happy', 'grin'], sneeze: ['closed', 'o'], sad: ['open', 'sad'], shrug: ['open', 'flat'],
-  alert: ['open', 'o'], land: ['closed', 'flat'], hop: ['happy', 'smile'],
-  held: ['open', 'o'], fall: ['open', 'o'], tumble: ['closed', 'o'], chute: ['happy', 'grin'], walk: ['open', 'smile'],
+  look: ['open', 'smile'], wave: ['happy', 'grin'], sneeze: ['closed', 'o'], sad: ['closed', 'flat'], shrug: ['open', 'flat'],
+  alert: ['wide', 'o'], land: ['closed', 'flat'], hop: ['happy', 'smile'],
+  held: ['wide', 'o'], fall: ['wide', 'o'], tumble: ['closed', 'o'], chute: ['happy', 'grin'], walk: ['open', 'smile'],
 };
 const DUR = { yawn: 2600, stretch: 2000, exercise: 3200, squats: 3200, spin: 1000, backflip: 1200, dance: 3200, excited: 1800,
   happy: 1300, done: 2600, look: 3000, wave: 2000, sneeze: 1700, sad: 1600, shrug: 1300, alert: 900, land: 400, hop: 600 };
@@ -58,37 +58,52 @@ function showBubble() {
   bubble.textContent = '';
   const span = document.createElement('span');
   span.textContent = dots ? text.replace(/…$/, '') : text;
-  if (dots) span.className = 'dots';
+  if (dots) span.className = 'cursor'; // a blinking terminal block while Claude works
   bubble.appendChild(span);
   bubble.title = mood.project ? `${text} — ${mood.project}` : text;
 }
 
-// ---------- particles ----------
-function particle(cls, text, x, y, extra = {}) {
+// ---------- pixel particles ----------
+// each sprite is a tiny pixel map drawn with box-shadows (3px pixels), so effects match Clawd
+const SPRITES = {
+  heart: ['#F0667A', ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..']],
+  spark: ['#F5B544', ['..X..', '..X..', 'XX.XX', '..X..', '..X..']],
+  note: ['#8F7BD1', ['..XX', '..X.', '..X.', 'XXX.', 'XX..']],
+  z: ['#7E96C9', ['XXXX', '..X.', '.X..', 'XXXX']],
+  bang: ['#D9573B', ['XX', 'XX', 'XX', '..', 'XX']],
+  q: ['#87867F', ['.XXX.', 'X...X', '...X.', '..X..', '.....', '..X..']],
+  sweat: ['#7CC4F2', ['.X.', 'XXX', 'XXX', '.X.']],
+};
+function particle(kind, _text, x, y, extra = {}) {
   const el = document.createElement('div');
-  el.className = 'p ' + cls;
-  if (text) el.textContent = text;
+  el.className = 'p ' + kind;
+  const sp = SPRITES[kind];
+  if (sp) {
+    const [color, map] = sp, shadows = [];
+    map.forEach((row, j) => [...row].forEach((c, i) => { if (c === 'X') shadows.push(`${i * 3}px ${j * 3}px 0 ${color}`); }));
+    el.style.boxShadow = shadows.join(',');
+  }
   el.style.left = x + 'px'; el.style.top = y + 'px';
   for (const [k, v] of Object.entries(extra)) el.style.setProperty(k, v);
   fxLayer.appendChild(el);
   setTimeout(() => el.remove(), 2800);
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
-const burst = (cls, chars, n, spread = 30) => { for (let i = 0; i < n; i++) setTimeout(() => particle(cls, chars[i % chars.length], 60 + rnd(-spread, spread), rnd(20, 40), { '--dx': rnd(-14, 14) + 'px' }), i * 140); };
+const burst = (kind, _c, n, spread = 34) => { for (let i = 0; i < n; i++) setTimeout(() => particle(kind, '', 56 + rnd(-spread, spread), rnd(30, 44), { '--dx': rnd(-14, 14) + 'px' }), i * 140); };
 function confetti() {
-  const colors = ['#D97757', '#FFB84D', '#7CC4F2', '#9B7BD4', '#F0667A', '#6CC28A'];
-  for (let i = 0; i < 22; i++) particle('confetti', '', 58, 40, { background: colors[i % colors.length], '--dx': rnd(-70, 70) + 'px', '--dy': rnd(-80, 10) + 'px' });
+  const colors = ['#D97757', '#F5B544', '#7CC4F2', '#8F7BD1', '#F0667A', '#7FB77E'];
+  for (let i = 0; i < 22; i++) particle('confetti', '', 58, 46, { background: colors[i % colors.length], '--dx': rnd(-70, 70) + 'px', '--dy': rnd(-80, 6) + 'px' });
 }
 const EFFECTS = {
   happy: () => burst('heart', ['♥'], 4),
   excited: () => burst('spark', ['✦', '✧'], 5, 40),
   done: () => { confetti(); burst('spark', ['✦'], 3, 40); },
   dance: () => burst('note', ['♪', '♫'], 6, 40),
-  exercise: () => { setTimeout(() => particle('sweat', '', 86, 42), 900); setTimeout(() => particle('sweat', '', 32, 46, { '--dx': '-4px' }), 2000); say(['one, two!', 'feel the burn!', 'gains ✦'][Math.floor(rnd(0, 3))], 2400); },
-  squats: () => { setTimeout(() => particle('sweat', '', 88, 44), 1200); say('do you even lift?', 2400); },
-  alert: () => particle('bang', '!', 84, 8),
-  shrug: () => particle('q', '?', 84, 14),
-  look: () => Math.random() < .4 && setTimeout(() => particle('q', '?', 84, 14), 1400),
+  exercise: () => { setTimeout(() => particle('sweat', '', 92, 48), 900); setTimeout(() => particle('sweat', '', 22, 50, { '--dx': '-4px' }), 2000); say(['one, two!', 'feel the burn!', 'gains ✦'][Math.floor(rnd(0, 3))], 2400); },
+  squats: () => { setTimeout(() => particle('sweat', '', 92, 48), 1200); say('do you even lift?', 2400); },
+  alert: () => particle('bang', '', 98, 30),
+  shrug: () => particle('q', '', 96, 30),
+  look: () => Math.random() < .4 && setTimeout(() => particle('q', '', 96, 30), 1400),
   sneeze: () => setTimeout(() => say('Achoo!', 1400), 1000),
   yawn: () => Math.random() < .5 && say('*yaaawn*', 2000),
   wave: () => say(['hi there!', 'hey!', 'hello ✦'][Math.floor(rnd(0, 3))], 1800),
@@ -113,7 +128,7 @@ function chime(notes) {
 // ---------- sleep ----------
 function goSleep() { if (sleeping) return; play('yawn', () => { sleeping = true; render(); }); }
 function wake(quiet) { if (!sleeping) return; sleeping = false; lastActivity = Date.now(); render(); if (!quiet) play('stretch'); }
-setInterval(() => { if (sleeping && !mode) particle('z', Math.random() < .5 ? 'z' : 'Z', 78, 34); }, 1700);
+setInterval(() => { if (sleeping && !mode) particle('z', 'z', 86, 40); }, 1700);
 
 // ---------- Claude ----------
 api.on('mood', (m) => {
@@ -172,7 +187,8 @@ api.on('cursor', ({ x, y }) => {
     if (over !== overPet) { overPet = over; call('ignore', { on: !over }); }
   }
   const r = P.getBoundingClientRect();
-  const dx = x - (r.left + 60), dy = y - (r.top + 63), d = Math.hypot(dx, dy) || 1, k = Math.min(3.2, d / 30);
+  // eyes sit around (60,70) in the pet box; shift up to ~0.7 Clawd-pixel toward the cursor
+  const dx = x - (r.left + 60), dy = y - (r.top + 70), d = Math.hypot(dx, dy) || 1, k = Math.min(0.7, d / 120);
   const t = `translate(${(dx / d) * k}px, ${(dy / d) * k}px)`;
   pupils.forEach((p) => { p.style.transform = t; });
 });

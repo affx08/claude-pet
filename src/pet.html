@@ -7,49 +7,59 @@
 <body>
 <div id="bubble" role="status" aria-live="polite"></div>
 <div id="pet" class="st-idle" data-eyes="open" data-mouth="smile" title="Drag me · click me · right-click for menu">
-  <svg id="chute" viewBox="0 0 120 100" aria-hidden="true">
-    <g id="canopy">
-      <path d="M8 46 Q60 -14 112 46 Q99 38 86 46 Q73 38 60 46 Q47 38 34 46 Q21 38 8 46Z" fill="#F4E9DC" stroke="#C2603F" stroke-width="2"/>
-      <path d="M34 46 Q36 8 60 4 Q47 20 47 42Z M86 46 Q84 8 60 4 Q73 20 73 42Z" fill="#D97757"/>
-      <g stroke="#8a5a44" stroke-width="1"><line x1="9" y1="46" x2="24" y2="132"/><line x1="111" y1="46" x2="96" y2="132"/><line x1="47" y1="44" x2="24" y2="132"/><line x1="73" y1="44" x2="96" y2="132"/></g>
+  <!-- pixel parachute: striped dome clipped to a stepped outline -->
+  <svg id="chute" viewBox="0 0 120 100" shape-rendering="crispEdges" aria-hidden="true">
+    <defs>
+      <pattern id="stripes" width="36" height="6" patternUnits="userSpaceOnUse">
+        <rect width="18" height="6" fill="#D97757"/><rect x="18" width="18" height="6" fill="#F5F1EA"/>
+      </pattern>
+      <clipPath id="dome">
+        <rect x="42" y="4" width="36" height="6"/><rect x="24" y="10" width="72" height="6"/>
+        <rect x="12" y="16" width="96" height="6"/><rect x="6" y="22" width="108" height="6"/>
+        <rect x="6" y="28" width="18" height="3"/><rect x="42" y="28" width="36" height="3"/><rect x="96" y="28" width="18" height="3"/>
+      </clipPath>
+    </defs>
+    <g stroke="#5E5D59" stroke-width="1.5" shape-rendering="auto">
+      <line x1="8" y1="30" x2="18" y2="98"/><line x1="44" y1="30" x2="18" y2="98"/>
+      <line x1="112" y1="30" x2="102" y2="98"/><line x1="76" y1="30" x2="102" y2="98"/>
     </g>
+    <rect x="0" y="0" width="120" height="32" fill="url(#stripes)" clip-path="url(#dome)"/>
+    <rect x="42" y="4" width="36" height="2" fill="#fff" opacity=".35"/>
   </svg>
-  <svg id="sprite" viewBox="0 0 120 120" aria-label="Claude Pet">
-    <ellipse id="shadow" cx="60" cy="114" rx="28" ry="4" fill="#000" opacity=".18"/>
+
+  <svg id="sprite" viewBox="0 0 120 120" aria-label="Clawd">
+    <rect id="shadow" x="18" y="112" width="84" height="4" fill="#000" opacity=".16"/>
     <g id="root">
-      <rect id="legL" x="44" y="94" width="11" height="17" rx="5" fill="#B95E40"/>
-      <rect id="legR" x="65" y="94" width="11" height="17" rx="5" fill="#B95E40"/>
-      <g id="body">
-        <g id="armL"><ellipse cx="27" cy="76" rx="7.5" ry="11" fill="#C66A4B"/><g class="dumb"><rect x="17" y="85" width="20" height="4" rx="2" fill="#555"/><rect x="15" y="82" width="5" height="10" rx="2" fill="#333"/><rect x="34" y="82" width="5" height="10" rx="2" fill="#333"/></g></g>
-        <g id="armR"><ellipse cx="93" cy="76" rx="7.5" ry="11" fill="#C66A4B"/><g class="dumb"><rect x="83" y="85" width="20" height="4" rx="2" fill="#555"/><rect x="81" y="82" width="5" height="10" rx="2" fill="#333"/><rect x="100" y="82" width="5" height="10" rx="2" fill="#333"/></g></g>
-        <g id="antenna">
-          <path d="M60 40 Q58 32 60 26" stroke="#B95E40" stroke-width="3" fill="none" stroke-linecap="round"/>
-          <g id="spark" stroke="#FFB27A" stroke-width="2.6" stroke-linecap="round">
-            <line x1="60" y1="15" x2="60" y2="29"/><line x1="53" y1="22" x2="67" y2="22"/><line x1="55" y1="17" x2="65" y2="27"/><line x1="65" y1="17" x2="55" y2="27"/>
+      <!-- 18 x 10 pixel grid, 6px per pixel, same layout as the Claude Code banner -->
+      <g id="grid" transform="translate(6 52) scale(6)" shape-rendering="crispEdges">
+        <g id="legs" fill="#C46849">
+          <rect class="leg a" x="4" y="8" width="1" height="2"/><rect class="leg b" x="6" y="8" width="1" height="2"/>
+          <rect class="leg a" x="11" y="8" width="1" height="2"/><rect class="leg b" x="13" y="8" width="1" height="2"/>
+        </g>
+        <g id="body">
+          <rect x="3" y="0" width="12" height="8" fill="#D97757"/>
+          <rect x="3" y="0" width="12" height=".5" fill="#E8956F"/>
+          <g id="armL"><rect x="1" y="4" width="2" height="2" fill="#D97757"/>
+            <g class="dumb"><rect x="-1.5" y="4.6" width="3" height=".8" fill="#6B6A65"/><rect x="-2.2" y="3.8" width="1" height="2.4" fill="#3D3D3A"/></g></g>
+          <g id="armR"><rect x="15" y="4" width="2" height="2" fill="#D97757"/>
+            <g class="dumb"><rect x="16.5" y="4.6" width="3" height=".8" fill="#6B6A65"/><rect x="19.2" y="3.8" width="1" height="2.4" fill="#3D3D3A"/></g></g>
+          <g id="face" fill="#141413">
+            <g class="eye-open"><rect class="eye" x="5" y="2" width="1" height="2"/><rect class="eye" x="12" y="2" width="1" height="2"/></g>
+            <g class="eye-wide"><rect x="4.5" y="1.5" width="2" height="2"/><rect x="11.5" y="1.5" width="2" height="2"/>
+              <rect x="5.5" y="1.5" width=".6" height=".6" fill="#fff"/><rect x="12.5" y="1.5" width=".6" height=".6" fill="#fff"/></g>
+            <g class="eye-happy"><rect x="4" y="3" width="1" height="1"/><rect x="5" y="2" width="1" height="1"/><rect x="6" y="3" width="1" height="1"/>
+              <rect x="11" y="3" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="13" y="3" width="1" height="1"/></g>
+            <g class="eye-closed"><rect x="4.5" y="3" width="2" height=".8"/><rect x="11.5" y="3" width="2" height=".8"/></g>
+            <rect class="m-o" x="8.25" y="4.8" width="1.5" height="1.6"/>
+            <g class="blush" fill="#F08A86"><rect x="3.6" y="4.6" width="1.6" height=".7"/><rect x="12.8" y="4.6" width="1.6" height=".7"/></g>
           </g>
         </g>
-        <rect x="25" y="37" width="70" height="66" rx="31" fill="#D97757"/>
-        <ellipse cx="60" cy="88" rx="21" ry="12" fill="#E99A7E"/>
-        <g id="face">
-          <g class="eye-open">
-            <g class="eye" id="eyeL"><ellipse cx="47" cy="63" rx="8" ry="9.5" fill="#fff"/><g class="pupil"><circle cx="47" cy="64" r="4.6" fill="#2B1B17"/><circle cx="48.6" cy="62" r="1.6" fill="#fff"/></g></g>
-            <g class="eye" id="eyeR"><ellipse cx="73" cy="63" rx="8" ry="9.5" fill="#fff"/><g class="pupil"><circle cx="73" cy="64" r="4.6" fill="#2B1B17"/><circle cx="74.6" cy="62" r="1.6" fill="#fff"/></g></g>
-          </g>
-          <g class="eye-happy" stroke="#2B1B17" stroke-width="3" fill="none" stroke-linecap="round"><path d="M40 66 Q47 57 54 66"/><path d="M66 66 Q73 57 80 66"/></g>
-          <g class="eye-closed" stroke="#2B1B17" stroke-width="3" fill="none" stroke-linecap="round"><path d="M40 63 Q47 69 54 63"/><path d="M66 63 Q73 69 80 63"/></g>
-          <ellipse cx="37" cy="75" rx="5.5" ry="3.2" fill="#F08A86" opacity=".65"/>
-          <ellipse cx="83" cy="75" rx="5.5" ry="3.2" fill="#F08A86" opacity=".65"/>
-          <path class="m-smile" d="M54 76 Q60 82 66 76" stroke="#5A2A22" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-          <path class="m-grin" d="M52 75 Q60 88 68 75Z" fill="#5A2A22"/>
-          <ellipse class="m-o" cx="60" cy="79" rx="4" ry="5" fill="#5A2A22"/>
-          <path class="m-flat" d="M56 78 L64 78" stroke="#5A2A22" stroke-width="2.6" stroke-linecap="round"/>
-          <path class="m-sad" d="M54 81 Q60 75 66 81" stroke="#5A2A22" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <g id="laptop">
+          <rect x="5" y="5" width="8" height="3.6" fill="#3D3D3A"/>
+          <rect x="5" y="5" width="8" height=".4" fill="#5E5D59"/>
+          <rect class="logo" x="8.5" y="6.3" width="1" height="1" fill="#D97757"/>
+          <rect x="4" y="8.6" width="10" height=".8" fill="#8A8984"/>
         </g>
-      </g>
-      <g id="laptop">
-        <path d="M36 86 L84 86 L80 104 L40 104Z" fill="#4A4A55"/>
-        <rect x="30" y="103" width="60" height="5" rx="2.5" fill="#6B6B78"/>
-        <g stroke="#FFB27A" stroke-width="1.8" stroke-linecap="round" class="logo"><line x1="60" y1="90" x2="60" y2="100"/><line x1="55" y1="95" x2="65" y2="95"/><line x1="56.5" y1="91.5" x2="63.5" y2="98.5"/><line x1="63.5" y1="91.5" x2="56.5" y2="98.5"/></g>
       </g>
     </g>
   </svg>

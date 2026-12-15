@@ -15,25 +15,25 @@ function h(tag, props = {}, ...kids) {
 }
 const btn = (label, onclick, cls = '', key) => {
   if (key) keys[key] = onclick;
-  return h('button', { cls: 'btn ' + cls, onclick }, label, key ? h('kbd', {}, key) : null);
+  return h('button', { cls: 'btn ' + cls, onclick }, key ? h('kbd', {}, key) : null, h('span', {}, label));
 };
 const send = (r) => { if (!cur) return; api.call('card_answer', { r: { id: cur.id, ...r } }); cur = null; };
 const terminal = () => send({ action: 'terminal' });
+const grow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; };
+const onEnter = (t, fn) => t.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); fn(); } });
 
 function render(p) {
   cur = p; keys = {};
   body.replaceChildren(); actions.replaceChildren();
   if (!p) return;
-  $('#project').textContent = p.project || 'Claude Code';
-  $('#project').classList.toggle('hidden', !p.project);
-  $('#count').textContent = p.total > 1 ? `1 of ${p.total}` : '';
+  $('#meta').textContent = [p.project, p.total > 1 ? `1/${p.total}` : ''].filter(Boolean).join('  ');
   ({ question, plan, permission })[p.kind](p, p.input || {});
-  actions.append(h('button', { cls: 'link', onclick: terminal, title: 'Esc' }, 'Answer in terminal'));
-  const first = body.querySelector('.opt, textarea, input') || actions.querySelector('.btn');
+  actions.append(h('button', { cls: 'link', onclick: terminal }, h('kbd', {}, 'esc'), 'answer in terminal'));
+  const first = body.querySelector('.opt, textarea') || actions.querySelector('.btn');
   if (first) first.focus({ preventScroll: true });
 }
 
-// ---------- AskUserQuestion ----------
+// ---------- AskUserQuestion: a ❯ picker per question, plus "Type something" ----------
 function question(p, input) {
   $('#title').textContent = 'Claude has a question';
   const qs = Array.isArray(input.questions) ? input.questions : [];
@@ -47,51 +47,63 @@ function question(p, input) {
       answers[q.question] = parts.join(', ');
     });
     send({ action: 'answers', answers });
-  }, 'primary');
+  }, 'primary', '⏎');
+  delete keys['⏎'];
   const ready = () => { submit.disabled = !qs.every((_, i) => picked[i].size || other[i].trim()); };
 
   qs.forEach((q, i) => {
-    const opts = (q.options || []).map((o, j) => {
+    const multi = !!q.multiSelect, options = q.options || [];
+    const field = h('textarea', { rows: 1, placeholder: multi ? 'Add something else' : 'Type something', 'aria-label': 'Your own answer' });
+    const rows = options.map((o, j) => {
+      const mark = h('span', { cls: 'num' }, multi ? '[ ]' : `${j + 1}.`);
       const el = h('button', { cls: 'opt', 'aria-pressed': 'false', onclick: () => choose() },
-        h('span', { cls: 'k' }, j + 1), h('span', {}, h('div', { cls: 'l' }, o.label), o.description ? h('div', { cls: 'd' }, o.description) : null));
+        h('span', { cls: 'ptr' }, '❯'), mark, h('span', { cls: 'l' }, o.label), o.description ? h('span', { cls: 'd' }, o.description) : null);
       const choose = () => {
-        if (q.multiSelect) picked[i].has(o.label) ? picked[i].delete(o.label) : picked[i].add(o.label);
-        else { picked[i].clear(); picked[i].add(o.label); other[i] = ''; field.value = ''; }
-        opts.forEach((b, n) => { const on = picked[i].has(q.options[n].label); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        if (multi) picked[i].has(o.label) ? picked[i].delete(o.label) : picked[i].add(o.label);
+        else { picked[i].clear(); picked[i].add(o.label); other[i] = ''; field.value = ''; grow(field); }
+        rows.forEach((r) => sync(r));
         ready();
         if (single) submit.click(); // one question, one choice: answer right away
+      };
+      el.sync = () => {
+        const on = picked[i].has(o.label);
+        el.classList.toggle('on', on); el.setAttribute('aria-pressed', on);
+        if (multi) mark.textContent = on ? '[x]' : '[ ]';
       };
       if (qs.length === 1 && j < 9) keys[String(j + 1)] = choose;
       return el;
     });
-    const field = h('textarea', { rows: 1, placeholder: q.multiSelect ? 'Add something else…' : 'Or type your own answer…', 'aria-label': 'Other answer' });
+    const sync = (r) => r.sync();
     field.addEventListener('input', () => {
-      other[i] = field.value;
-      if (!q.multiSelect && field.value.trim()) { picked[i].clear(); opts.forEach((b) => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); }
-      field.style.height = 'auto'; field.style.height = Math.min(field.scrollHeight, 120) + 'px';
+      other[i] = field.value; grow(field);
+      if (!multi && field.value.trim()) { picked[i].clear(); rows.forEach(sync); }
       ready();
     });
-    field.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!submit.disabled) submit.click(); } });
+    onEnter(field, () => { if (!submit.disabled) submit.click(); });
+    const n = multi ? '[+]' : `${options.length + 1}.`;
     body.append(h('div', { cls: 'q' },
-      q.header ? h('div', { cls: 'tag' }, q.header) : null,
-      h('h2', {}, q.question || ''),
-      q.multiSelect ? h('p', { cls: 'muted', style: 'margin:-4px 0 8px' }, 'Pick any that apply') : null,
-      opts, field));
+      q.header ? h('div', { cls: 'topic' }, q.header) : null,
+      h('p', { cls: 'ask' }, q.question || ''),
+      multi ? h('p', { cls: 'hint' }, 'Pick any that apply') : null,
+      rows,
+      h('label', { cls: 'other' }, h('span', { cls: 'ptr' }, '❯'), h('span', { cls: 'num' }, n), field)));
   });
   ready();
-  actions.append(submit);
+  if (!single) actions.append(submit);
 }
 
 // ---------- ExitPlanMode ----------
 function plan(p, input) {
-  $('#title').textContent = 'Plan ready — start coding?';
-  body.append(h('div', { cls: 'plan' }));
-  body.lastChild.innerHTML = markdown(String(input.plan || 'No plan text.'));
-  const fb = h('textarea', { rows: 2, cls: 'hidden', placeholder: 'What should Claude change in the plan?', 'aria-label': 'Feedback' });
-  fb.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); keep.click(); } });
-  body.append(h('div', { style: 'margin-top:8px' }, fb));
+  $('#title').textContent = 'Plan ready. Start coding?';
+  const box = h('div', { cls: 'plan' });
+  box.innerHTML = markdown(String(input.plan || 'No plan text.'));
+  body.append(box);
+  const fb = h('textarea', { rows: 2, placeholder: 'What should Claude change in the plan?', 'aria-label': 'Feedback' });
+  const note = h('div', { cls: 'note hidden' }, fb);
+  body.append(note);
+  onEnter(fb, () => keep.click());
   const keep = btn('Keep planning', () => {
-    if (fb.classList.contains('hidden')) { fb.classList.remove('hidden'); fb.focus(); return; }
+    if (note.classList.contains('hidden')) { note.classList.remove('hidden'); fb.focus(); return; }
     send({ action: 'deny', message: fb.value.trim() ? `Keep planning. Feedback: ${fb.value.trim()}` : 'Keep planning; the user did not approve this plan yet.' });
   }, '', '3');
   actions.append(btn('Yes, auto-accept edits', () => send({ action: 'acceptEdits' }), 'primary', '1'),
@@ -103,11 +115,11 @@ function permission(p, input) {
   const tool = p.tool || 'a tool';
   const nice = { Bash: 'Run this command?', Write: 'Create this file?', Edit: 'Make this edit?', MultiEdit: 'Make these edits?',
     WebFetch: 'Open this page?', WebSearch: 'Search the web?', NotebookEdit: 'Edit this notebook?' }[tool];
-  $('#title').textContent = nice || `Allow ${tool.startsWith('mcp__') ? tool.split('__').slice(1).join(' · ') : tool}?`;
+  $('#title').textContent = nice || `Allow ${tool.startsWith('mcp__') ? tool.split('__').slice(1).join(' ') : tool}?`;
   const path = input.file_path || input.notebook_path;
   if (path) body.append(h('div', { cls: 'path' }, path));
   if (tool === 'Bash') {
-    body.append(h('pre', {}, '$ ' + (input.command || '')));
+    body.append(h('pre', {}, h('span', { cls: 'ps' }, '$ '), input.command || ''));
     if (input.description) body.append(h('p', { cls: 'muted' }, input.description));
   } else if (tool === 'Edit' || tool === 'MultiEdit') {
     const edits = input.edits || [{ old_string: input.old_string, new_string: input.new_string }];
@@ -125,11 +137,13 @@ function permission(p, input) {
   } else {
     body.append(h('pre', {}, JSON.stringify(input, null, 2).slice(0, 1500)));
   }
-  const why = h('textarea', { rows: 1, cls: 'hidden', placeholder: 'Tell Claude what to do instead (optional)', 'aria-label': 'Reason' });
-  why.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); deny.click(); } });
-  body.append(h('div', { style: 'margin-top:8px' }, why));
+  const why = h('textarea', { rows: 1, placeholder: 'Tell Claude what to do instead (optional)', 'aria-label': 'Reason' });
+  const note = h('div', { cls: 'note hidden' }, why);
+  body.append(note);
+  why.addEventListener('input', () => grow(why));
+  onEnter(why, () => deny.click());
   const deny = btn('No', () => {
-    if (why.classList.contains('hidden')) { why.classList.remove('hidden'); why.focus(); deny.firstChild.textContent = 'Send no'; return; }
+    if (note.classList.contains('hidden')) { note.classList.remove('hidden'); why.focus(); deny.lastChild.textContent = 'Send no'; return; }
     send({ action: 'deny', message: why.value.trim() || undefined });
   }, 'bad', p.canAlways ? '3' : '2');
   actions.append(btn('Yes', () => send({ action: 'allow' }), 'primary', '1'));
@@ -171,6 +185,6 @@ document.addEventListener('keydown', (e) => {
   if (keys[e.key]) { e.preventDefault(); keys[e.key](); }
 });
 
-new ResizeObserver(() => api.call('card_size', { h: $('#card').offsetHeight + 16 })).observe($('#card'));
+new ResizeObserver(() => api.call('card_size', { h: $('#wrap').offsetHeight })).observe($('#wrap'));
 api.on('prompt', render);
 api.call('current_prompt').then(render);

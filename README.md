@@ -1,8 +1,8 @@
-<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="140" alt="Claude Pet"></p>
+<p align="center"><img src="src-tauri/icons/128x128@2x.png" width="160" alt="Clawd, the Claude Code mascot"></p>
 
 <h1 align="center">Claude Pet</h1>
 
-<p align="center">A tiny desktop pet that lives on your screen and keeps you company while Claude Code works.<br>
+<p align="center">Clawd, the little pixel mascot from the Claude Code banner, living on your desktop and keeping you company while Claude works.<br>
 macOS · Windows · Linux. Built with Tauri (Rust) on the system webview: a fraction of an Electron app's memory, near-zero CPU when idle.</p>
 
 ---
@@ -10,19 +10,20 @@ macOS · Windows · Linux. Built with Tauri (Rust) on the system webview: a frac
 ## What it does
 
 **It reacts to Claude**
-- 💻 **Claude working** → it types on a tiny laptop, and a bubble says what Claude is doing ("Editing main.rs…", "Running a command…").
+- 💻 **Claude working** → Clawd types on a tiny pixel laptop, and a speech bubble with a blinking terminal cursor says what Claude is doing ("Editing main.rs", "Running a command").
 - ✋ **Claude needs you** → it jumps and waves, and a card pops up next to it so you can answer without switching windows.
 - 🎉 **Task done** → confetti, a happy dance and a soft chime.
 - 😴 **Nothing going on** → after a few minutes it yawns and falls asleep (sooner late at night), breathing slowly with floating Zzz.
 - Several Claude sessions at once are tracked together, and the menu shows how many are working.
 
-**Answer Claude from the pet.** The card handles everything that normally waits in the terminal:
-- **Questions** (`AskUserQuestion`): every option as a button, multi-select, plus a text box for your own answer.
+**Answer Claude from the pet.** A small card styled like Claude Code's own terminal picker (`❯` rows, `[x]` checkboxes, keycaps) handles everything that normally waits in the terminal:
+- **Questions** (`AskUserQuestion`): every option is clickable, multi-select works, and a "Type something" row takes your own answer.
 - **Permission prompts**: see the command, diff or URL, then pick **Yes**, **Yes, don't ask again** or **No** (optionally saying what to do instead).
 - **Plans** (`ExitPlanMode`): read the plan, then **Yes, auto-accept edits**, **Yes, ask per edit**, or **Keep planning** with feedback.
 - Keyboard: number keys pick, Enter sends, Esc hands it back to the terminal. The card never steals focus while you're typing elsewhere.
 
 **It's alive**
+- Everything is pixel art, including the parachute, dumbbells, hearts, sparkles and Zzz.
 - Breathes, blinks, and its eyes follow your cursor.
 - Does random things on its own: yawns, stretches, jumping jacks, squats with dumbbells, spins, backflips, dances, sneezes, waves, looks around, walks along the bottom of the screen, and says little things.
 - **Drag it anywhere.** Let go in mid-air and it opens a parachute and drifts down. Throw it and it tumbles, bounces off the screen edges, then pulls the chute.
@@ -84,4 +85,4 @@ Push a tag like `v0.1.1`. GitHub Actions builds macOS (arm64 + x64), Windows, an
 
 ---
 
-A fan-made project; not affiliated with or endorsed by Anthropic. MIT licensed.
+A fan-made project; not affiliated with or endorsed by Anthropic. Clawd and Claude are Anthropic's; the pixel art here is redrawn from the Claude Code terminal banner. Code is MIT licensed.
