@@ -1,3 +1,11 @@
+// Each project gets a stable color, so the bubble, the card and the project list agree on whose it is.
+window.projectColor = (name) => {
+  const colors = ['#6A9BCC', '#7FB77E', '#D4A843', '#B98AD0', '#5FB3B3', '#E58FA5', '#C8875B'];
+  let h = 0;
+  for (const c of String(name || '')) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return colors[h % colors.length];
+};
+
 // Thin bridge to the Rust side. Outside Tauri (opening the HTML in a browser) it becomes a no-op
 // with a demo mode, so the look can be tweaked without building the app.
 (function () {

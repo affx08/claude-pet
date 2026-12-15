@@ -26,7 +26,13 @@ function render(p) {
   cur = p; keys = {};
   body.replaceChildren(); actions.replaceChildren();
   if (!p) return;
-  $('#meta').textContent = [p.project, p.total > 1 ? `1/${p.total}` : ''].filter(Boolean).join('  ');
+  $('#meta').replaceChildren(...(p.project ? [h('span', { cls: 'dot', style: `background:${projectColor(p.project)}` }), p.project] : []));
+  // one tab per waiting question, so projects can be answered in any order
+  const tabs = p.tabs || [];
+  $('#tabs').replaceChildren(...(tabs.length > 1 ? tabs.map((t) => h('button', {
+    cls: 'tab' + (t.id === p.id ? ' on' : ''), 'aria-pressed': t.id === p.id,
+    onclick: () => t.id !== p.id && api.call('select_prompt', { id: t.id }),
+  }, h('span', { cls: 'dot', style: `background:${projectColor(t.project)}` }), t.project || t.tool || 'Claude')) : []));
   ({ question, plan, permission })[p.kind](p, p.input || {});
   actions.append(h('button', { cls: 'link', onclick: terminal }, h('kbd', {}, 'esc'), 'answer in terminal'));
   const first = body.querySelector('.opt, textarea') || actions.querySelector('.btn');

@@ -47,22 +47,51 @@ function play(name, then) {
 // ---------- speech bubble ----------
 let sayText = '';
 function say(text, ms = 2600) { sayText = text; sayUntil = Date.now() + ms; showBubble(); setTimeout(showBubble, ms + 20); }
+// With several projects busy, the bubble takes turns showing each one, prefixed with its color and name.
+let turn = 0;
+const busy = () => (mood.list || []).filter((p) => p.state !== 'idle');
+function elapsed(since) {
+  const s = Math.floor((Date.now() - since) / 1000);
+  if (!since || s < 20) return '';
+  return s < 60 ? ` · ${s}s` : ` · ${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s`;
+}
 function showBubble() {
-  let text = '', alert = false, dots = false;
+  let text = '', alert = false, dots = false, project = '';
+  const list = busy(), many = list.length > 1;
   if (Date.now() < sayUntil) text = sayText;
-  else if (mood.state === 'prompt') { text = mood.label; alert = true; }
-  else if (mood.state === 'waiting') text = 'Your turn! ✨';
-  else if (mood.state === 'working' && !sleeping) { text = mood.label || 'Working'; dots = true; }
+  else if (mood.state === 'prompt') {
+    const asking = list.filter((p) => p.state === 'prompt');
+    alert = true;
+    project = asking.length === 1 && many ? asking[0].project : '';
+    text = project ? 'needs you!' : mood.label;
+  } else if (many && !sleeping) {
+    const p = list[turn % list.length];
+    project = p.project;
+    if (p.state === 'waiting') text = 'your turn';
+    else { text = p.label.replace(/…$/, ''); dots = true; } // elapsed times live in the project list
+  } else if (mood.state === 'waiting') text = 'Your turn! ✨';
+  else if (mood.state === 'working' && !sleeping) {
+    const p = list[0];
+    text = (mood.label || 'Working').replace(/…$/, '') + (p ? elapsed(p.since) : '');
+    dots = true;
+  }
   bubble.classList.toggle('show', !!text && mode !== 'chute');
   bubble.classList.toggle('alert', alert);
   if (!text) return;
   bubble.textContent = '';
+  if (project) {
+    const dot = document.createElement('i');
+    dot.className = 'dot';
+    dot.style.background = projectColor(project);
+    bubble.append(dot, project + ' ');
+  }
   const span = document.createElement('span');
-  span.textContent = dots ? text.replace(/…$/, '') : text;
+  span.textContent = text;
   if (dots) span.className = 'cursor'; // a blinking terminal block while Claude works
   bubble.appendChild(span);
-  bubble.title = mood.project ? `${text} — ${mood.project}` : text;
+  bubble.title = list.length ? list.map((p) => `${p.project}: ${p.state === 'working' ? p.label : p.state}`).join('\n') + '\nClick for all projects' : text;
 }
+setInterval(() => { turn++; if (busy().length) showBubble(); }, 2600); // next project, and keep elapsed times fresh
 
 // ---------- pixel particles ----------
 // each sprite is a tiny pixel map drawn with box-shadows (3px pixels), so effects match Clawd
@@ -198,7 +227,8 @@ api.on('cursor', ({ x, y }) => {
 const ALL = ['happy', 'excited', 'spin', 'wave', 'hop'];
 
 P.addEventListener('contextmenu', (e) => { e.preventDefault(); call('menu'); });
-bubble.addEventListener('click', () => { if (mood.state === 'prompt') call('open_card'); });
+// the bubble is the way into the details: the waiting question, or the list of every project
+bubble.addEventListener('click', () => call(mood.state === 'prompt' ? 'open_card' : 'open_panel'));
 
 P.addEventListener('pointerdown', async (e) => {
   if (e.button !== 0) return;

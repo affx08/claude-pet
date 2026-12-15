@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="card.css">
+<style>
+  /* every Claude Code project Clawd is watching, most urgent first */
+  main { padding: 4px 8px 6px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto; gap: 12px; align-items: baseline; width: 100%;
+    padding: 6px 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: default; }
+  .row + .row { border-top: 1px dashed var(--rule); }
+  .row.go { cursor: pointer; }
+  .row.go:hover, .row.go:focus-visible { background: var(--clay-wash); outline: none; }
+  .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .what { color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .when { color: var(--faint); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .prompt .what { color: var(--clay); font-weight: 700; }
+  .waiting .what { color: var(--text); }
+  .idle .name, .idle .what { color: var(--faint); }
+  .empty { color: var(--dim); padding: 10px 8px 8px; }
+  footer .hint { color: var(--faint); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="card" role="dialog" aria-labelledby="title">
+  <header data-tauri-drag-region>
+    <svg width="27" height="15" viewBox="0 0 18 10" shape-rendering="crispEdges" aria-hidden="true">
+      <rect x="3" y="0" width="12" height="8" fill="#D97757"/><rect x="1" y="4" width="2" height="2" fill="#D97757"/><rect x="15" y="4" width="2" height="2" fill="#D97757"/>
+      <g fill="#C46849"><rect x="4" y="8" width="1" height="2"/><rect x="6" y="8" width="1" height="2"/><rect x="11" y="8" width="1" height="2"/><rect x="13" y="8" width="1" height="2"/></g>
+      <g fill="#141413"><rect x="5" y="2" width="1" height="2"/><rect x="12" y="2" width="1" height="2"/></g>
+    </svg>
+    <span id="title" data-tauri-drag-region>Projects</span>
+    <span id="meta" data-tauri-drag-region></span>
+  </header>
+  <main id="list"></main>
+  <footer><span class="hint" id="hint"></span><button class="link" id="close"><kbd>esc</kbd>close</button></footer>
+</div>
+</div>
+<script src="api.js"></script>
+<script>
+const list = document.getElementById('list');
+let sessions = [];
+
+function ago(ms) {
+  const s = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s` : `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m`;
+}
+
+function render() {
+  const busy = sessions.filter((s) => s.state === 'working').length;
+  const asking = sessions.filter((s) => s.state === 'prompt').length;
+  document.getElementById('meta').textContent = [busy && `${busy} working`, asking && `${asking} waiting on you`].filter(Boolean).join(', ');
+  document.getElementById('hint').textContent = asking ? 'Click a project to answer it' : '';
+  if (!sessions.length) {
+    list.innerHTML = '<p class="empty">No Claude Code sessions right now. Start one and it shows up here.</p>';
+    return;
+  }
+  list.replaceChildren(...sessions.map((s) => {
+    const row = document.createElement('button');
+    row.className = `row ${s.state}${s.promptId ? ' go' : ''}`;
+    if (s.promptId) row.onclick = () => { api.call('open_card', { id: s.promptId }); api.call('close_panel'); };
+    else row.tabIndex = -1;
+    const what = { prompt: 'needs you', waiting: 'your turn', idle: 'idle' }[s.state] || s.label || 'working';
+    const when = s.state === 'working' ? ago(s.since) : s.state === 'idle' ? `${ago(s.since)} ago` : '';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.innerHTML = '<i class="dot"></i>';
+    name.firstChild.style.background = projectColor(s.project);
+    name.append(s.project || 'Claude Code');
+    const w = document.createElement('span'); w.className = 'what'; w.textContent = what; w.title = s.label || what;
+    const t = document.createElement('span'); t.className = 'when'; t.textContent = when;
+    row.append(name, w, t);
+    return row;
+  }));
+}
+
+api.on('mood', (m) => { sessions = m.list || []; render(); });
+api.call('hello').then((r) => { sessions = (r && r.mood && r.mood.list) || []; render(); });
+setInterval(render, 1000); // elapsed times
+document.getElementById('close').onclick = () => api.call('close_panel');
+document.addEventListener('keydown', (e) => e.key === 'Escape' && api.call('close_panel'));
+window.addEventListener('blur', () => api.call('close_panel')); // click anywhere else and it goes away
+new ResizeObserver(() => api.call('card_size', { h: document.getElementById('wrap').offsetHeight })).observe(document.getElementById('wrap'));
+</script>
+</body>
+</html>

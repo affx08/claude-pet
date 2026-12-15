@@ -2,14 +2,14 @@
 :root { --ink: #141413; --paper: #FAF9F5; --clay: #D97757; --mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
 html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font: 600 11.5px/1.25 var(--mono); }
 
-#pet { position: absolute; left: 40px; bottom: 0; width: 120px; height: 120px; cursor: grab; }
+#pet { position: absolute; left: 60px; bottom: 0; width: 120px; height: 120px; cursor: grab; }
 #pet.m-held { cursor: grabbing; }
 #sprite { position: absolute; inset: 0; width: 120px; height: 120px; overflow: visible; }
 #sprite #root { transform-box: view-box; transform-origin: 60px 112px; }
 #grid * { transform-box: fill-box; transform-origin: 50% 50%; }
 
 /* ---------- pixel speech bubble (notched corners from four offset shadows) ---------- */
-#bubble { position: absolute; left: 100px; bottom: 80px; max-width: 176px; padding: 5px 8px; background: var(--paper); color: var(--ink);
+#bubble { position: absolute; left: 120px; bottom: 80px; max-width: 216px; padding: 5px 8px; background: var(--paper); color: var(--ink);
   box-shadow: 0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 6px 0 rgba(0,0,0,.15);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none;
   transform: translate(-50%, 4px); transition: opacity .15s steps(3), transform .15s steps(3); }
@@ -19,6 +19,7 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
   background: currentColor; animation: caret 1s steps(1) infinite; }
 @keyframes caret { 50% { opacity: 0 } }
 body.chute #bubble { opacity: 0 !important; }
+#bubble .dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 1px rgba(20,20,19,.25); }
 
 /* ---------- which face parts show (chosen by JS) ---------- */
 .eye-open, .eye-wide, .eye-happy, .eye-closed, .m-o, .blush, #laptop, .dumb, #chute { display: none; }

@@ -54,7 +54,15 @@ Once Clawd shows up, right-click it and pick **Connect to Claude Code**.
 
 <img src="docs/media/working.gif" width="800" alt="Clawd types on a pixel laptop while the speech bubble shows Reading README.md, Editing main.rs and Running a command, then throws confetti">
 
-When Claude starts on a task, Clawd pulls out a laptop, and its speech bubble shows each tool call as it happens, like the file Claude is reading or the command it's running. When the task finishes you get confetti and a short chime. If you have several Claude Code sessions going, the menu shows how many are busy.
+When Claude starts on a task, Clawd pulls out a laptop, and its speech bubble shows each tool call as it happens, like the file Claude is reading or the command it's running. A step that runs longer than 20 seconds gets a timer. When the task finishes you get confetti and a short chime.
+
+### Keeps track of every project
+
+<img src="docs/media/projects.gif" width="800" alt="The bubble alternates between web and api, a click opens a list of all three projects, two of them start asking questions, and the card shows one tab per project">
+
+Run Claude Code in as many projects as you like; one Clawd keeps an eye on all of them. While several are busy, the bubble takes turns showing each project's name and what it's doing, and each project keeps the same color everywhere. Click the bubble for the full list, with every project's current step and how long it's been at it. Long builds and test runs count as busy for up to 30 minutes, so they don't drop off the list.
+
+If more than one project needs you at the same time, the card gets a tab for each, and you can answer them in whatever order you like. Clicking a project marked "needs you" in the list takes you straight to its question.
 
 ### Answers Claude for you
 
@@ -79,6 +87,8 @@ Clawd breathes, blinks, and watches your cursor. Every so often it does somethin
 You can drag it anywhere. Let go in mid-air and it opens a parachute; throw it and it tumbles and bounces off the screen edges first. Click it for hearts, click four times fast for a spin, or rub the cursor back and forth over it to pet it. If you'd rather it stayed exactly where you put it, turn off gravity in the menu.
 
 Right-click Clawd, or use the tray icon, for tricks, naps, gravity, sound, size, start at login, and connecting or disconnecting Claude Code.
+
+To get it out of the way, right-click and choose Hide, then pick 15 minutes, 30 minutes, 1 hour, 2 hours, or until you bring it back. It reappears on its own when the time is up. To bring it back sooner, choose Show Clawd from the tray icon's menu (the system tray on Windows, the menu bar on macOS, the status area on Linux), click the tray icon, or open the app again. Questions from Claude still show up while it's hidden.
 
 ## How it connects
 
@@ -107,7 +117,7 @@ npm run build    # installers land in src-tauri/target/release/bundle
 cd src-tauri && cargo test
 ```
 
-The pet and the card are plain HTML, CSS and SVG in `src/`. They also run in an ordinary browser in a demo mode, so you can work on the art without building the app: open `src/pet.html` and try `api.emit('mood', { state: 'working', label: 'Editing' })` or `play('backflip')` in the console. The Rust side is in `src-tauri/src/`. `main.rs` handles the windows, tray and menu; `server.rs` is the endpoint the hooks call; `bridge.rs` turns hook events into moods and card answers into hook replies; `hooks.rs` edits settings.json.
+The pet and the card are plain HTML, CSS and SVG in `src/`. They also run in an ordinary browser in a demo mode, so you can work on the art without building the app: open `src/pet.html` and try `api.emit('mood', { state: 'working', label: 'Editing' })` or `play('backflip')` in the console. The Rust side is in `src-tauri/src/`. `main.rs` handles the windows, tray and menu; `server.rs` is the endpoint the hooks call; `bridge.rs` tracks each session and turns hook events into moods and card answers into hook replies; `hooks.rs` edits settings.json. The project list is `src/sessions.html`, and it shares `src/card.css` with the prompt card.
 
 The clips on this page are recordings of the real pet and card. `docs/media/stage.html` scripts each scene, and `npm run media` records them with headless Chromium and ffmpeg, so they can be redone whenever the art changes.
 

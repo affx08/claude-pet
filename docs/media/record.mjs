@@ -14,7 +14,7 @@ import { homedir } from 'node:os';
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const OUT = join(ROOT, 'docs/media');
 const FPS = 25;
-const SCENES = { hero: 8800, working: 8800, prompt: 9400, tricks: 8000, cards: 0 }; // ms; 0 = still PNG
+const SCENES = { hero: 8800, working: 8800, prompt: 9400, projects: 13600, tricks: 8000, cards: 0 }; // ms; 0 = still PNG
 
 function findChrome() {
   if (process.env.CHROME) return process.env.CHROME;

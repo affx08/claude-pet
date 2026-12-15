@@ -6,17 +6,31 @@ use std::path::Path;
 
 /// Esc-interrupts send no Stop, so sessions that go quiet this long fade back to idle.
 pub const STALE_MS: u64 = 5 * 60 * 1000;
+/// A tool that started and hasn't finished (a long build or test run) keeps its session alive this long.
+pub const IN_TOOL_STALE_MS: u64 = 30 * 60 * 1000;
 
 struct Sess {
     state: &'static str,
     label: String,
     project: String,
-    t: u64,
+    t: u64,     // last event
+    since: u64, // when the current step started
+    in_tool: bool,
 }
 
 #[derive(Default)]
 pub struct Sessions {
     m: HashMap<String, Sess>,
+}
+
+/// One project in the session list, most urgent first.
+#[derive(Serialize, Debug, Clone)]
+pub struct SessView {
+    pub id: String,
+    pub project: String,
+    pub state: &'static str,
+    pub label: String,
+    pub since: u64,
 }
 
 #[derive(Serialize, Debug)]
@@ -26,10 +40,12 @@ pub struct Mood {
     pub project: String,
     pub working: usize,
     pub sessions: usize,
+    pub list: Vec<SessView>,
 }
 
 fn rank(s: &str) -> u8 {
     match s {
+        "prompt" => 3,
         "waiting" => 2,
         "working" => 1,
         _ => 0,
@@ -77,46 +93,53 @@ impl Sessions {
             self.m.remove(&id);
             return None;
         }
-        let s = self.m.entry(id).or_insert(Sess { state: "idle", label: String::new(), project: String::new(), t: now });
+        let s = self.m.entry(id).or_insert(Sess { state: "idle", label: String::new(), project: String::new(), t: now, since: now, in_tool: false });
         s.t = now;
         if let Some(p) = ev["cwd"].as_str().and_then(|c| Path::new(c).file_name()).and_then(|f| f.to_str()) {
             s.project = p.to_string();
         }
         let mut fx = None;
         match name {
-            "UserPromptSubmit" => (s.state, s.label) = ("working", "Thinking…".into()),
+            "UserPromptSubmit" => (s.state, s.label, s.since, s.in_tool) = ("working", "Thinking…".into(), now, false),
             "PreToolUse" => {
-                s.state = "working";
-                s.label = tool_label(ev["tool_name"].as_str().unwrap_or(""), &ev["tool_input"]);
+                let label = tool_label(ev["tool_name"].as_str().unwrap_or(""), &ev["tool_input"]);
+                (s.state, s.label, s.since, s.in_tool) = ("working", label, now, true);
             }
-            "PostToolUse" | "SubagentStop" => s.state = "working",
-            "Notification" => (s.state, s.label) = ("waiting", ev["message"].as_str().unwrap_or("Your turn!").into()),
+            "PostToolUse" | "SubagentStop" => (s.state, s.in_tool) = ("working", false),
+            "Notification" => (s.state, s.label, s.since) = ("waiting", ev["message"].as_str().unwrap_or("Your turn!").into(), now),
             "Stop" => {
                 if s.state == "working" {
                     fx = Some("done");
                 }
-                (s.state, s.label) = ("idle", String::new());
+                (s.state, s.label, s.since, s.in_tool) = ("idle", String::new(), now, false);
             }
             _ => {}
         }
         fx
     }
 
-    pub fn summary(&self, now: u64) -> Mood {
-        let mut m = Mood { state: "idle", label: String::new(), project: String::new(), working: 0, sessions: self.m.len() };
-        let mut latest = 0;
-        for s in self.m.values().filter(|s| now.saturating_sub(s.t) <= STALE_MS) {
-            if s.state == "working" {
-                m.working += 1;
-            }
-            if rank(s.state) > rank(m.state) || (s.state == m.state && s.t > latest) {
-                m.state = s.state;
-                m.label = s.label.clone();
-                m.project = s.project.clone();
-                latest = s.t;
-            }
+    /// `asking` holds the session ids with a question waiting in the card; they sort first.
+    pub fn summary(&self, now: u64, asking: &[String]) -> Mood {
+        let mut list: Vec<(u64, SessView)> = self
+            .m
+            .iter()
+            .filter(|(_, s)| now.saturating_sub(s.t) <= if s.in_tool { IN_TOOL_STALE_MS } else { STALE_MS })
+            .map(|(id, s)| {
+                let state = if asking.contains(id) { "prompt" } else { s.state };
+                (s.t, SessView { id: id.clone(), project: s.project.clone(), state, label: s.label.clone(), since: s.since })
+            })
+            .collect();
+        list.sort_by(|(ta, a), (tb, b)| rank(b.state).cmp(&rank(a.state)).then(tb.cmp(ta)));
+        let list: Vec<SessView> = list.into_iter().map(|(_, v)| v).collect();
+        let top = list.first();
+        Mood {
+            state: top.map_or("idle", |v| if v.state == "prompt" { "waiting" } else { v.state }),
+            label: top.map(|v| v.label.clone()).unwrap_or_default(),
+            project: top.map(|v| v.project.clone()).unwrap_or_default(),
+            working: list.iter().filter(|v| v.state == "working").count(),
+            sessions: list.len(),
+            list,
         }
-        m
     }
 }
 
@@ -162,17 +185,34 @@ mod tests {
         let mut s = Sessions::default();
         let a = json!({"session_id":"a","cwd":"/x/proj"});
         s.event("UserPromptSubmit", &a, 0);
-        assert_eq!(s.summary(1).state, "working");
+        assert_eq!(s.summary(1, &[]).state, "working");
         s.event("PreToolUse", &json!({"session_id":"a","tool_name":"Edit","tool_input":{"file_path":"/x/proj/main.rs"}}), 2);
-        let m = s.summary(3);
+        let m = s.summary(3, &[]);
         assert_eq!((m.label.as_str(), m.project.as_str(), m.working), ("Editing main.rs", "proj", 1));
+        assert_eq!(m.list[0].since, 2);
         s.event("Notification", &json!({"session_id":"b","message":"Claude needs you"}), 4);
-        assert_eq!(s.summary(5).state, "waiting");
+        assert_eq!(s.summary(5, &[]).state, "waiting");
+        assert_eq!(s.summary(5, &[]).working, 1); // a waiting project doesn't hide a working one
         assert_eq!(s.event("Stop", &a, 6), Some("done"));
         assert_eq!(s.event("Stop", &a, 7), None);
-        assert_eq!(s.summary(STALE_MS + 10).state, "idle"); // b went stale
+        assert_eq!(s.summary(STALE_MS + 10, &[]).state, "idle"); // both went stale
         s.event("SessionEnd", &a, 8);
-        assert_eq!(s.summary(9).sessions, 1);
+        assert_eq!(s.summary(9, &[]).sessions, 1);
+    }
+
+    #[test]
+    fn many_projects_sort_by_urgency_and_long_tools_stay_alive() {
+        let mut s = Sessions::default();
+        s.event("PreToolUse", &json!({"session_id":"api","cwd":"/w/api","tool_name":"Bash","tool_input":{}}), 0);
+        s.event("UserPromptSubmit", &json!({"session_id":"web","cwd":"/w/web"}), 10);
+        s.event("Stop", &json!({"session_id":"docs","cwd":"/w/docs"}), 20);
+        let m = s.summary(30, &["docs".to_string()]);
+        let order: Vec<_> = m.list.iter().map(|v| (v.project.as_str(), v.state)).collect();
+        assert_eq!(order, [("docs", "prompt"), ("web", "working"), ("api", "working")]);
+        assert_eq!(m.state, "waiting");
+        // ten quiet minutes: the build in "api" is still running, "web" has gone stale
+        let m = s.summary(10 * 60 * 1000, &[]);
+        assert_eq!(m.list.iter().map(|v| v.project.as_str()).collect::<Vec<_>>(), ["api"]);
     }
 
     #[test]

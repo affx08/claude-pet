@@ -1,0 +1,88 @@
+/* Shared by the prompt card and the project list. They speak Claude Code's terminal: one monospace voice, ❯ pickers, keycaps, and Clawd's pixel corners. */
+:root { --bg: #262624; --sunk: #1D1D1B; --rule: #3A3A37; --text: #F0EEE6; --dim: #9C9A92; --faint: #6B6A65;
+  --clay: #D97757; --clay-wash: rgba(217,119,87,.13); --del: #E8857A; --add: #8CC98E;
+  --mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; color: var(--text); overflow: hidden; font: 12.5px/1.55 var(--mono); }
+#wrap { padding: 10px; filter: drop-shadow(0 8px 18px rgba(0,0,0,.35)); }
+/* stepped 4px corners, like a sprite */
+#card { background: var(--bg); animation: boot .2s steps(4);
+  clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+    100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+    8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)); }
+@keyframes boot { from { opacity: 0; transform: translateY(6px) } }
+#card::before { content: ""; display: block; height: 4px; background: var(--clay); }
+
+header { display: flex; align-items: center; gap: 10px; padding: 10px 14px 8px; cursor: move; }
+header svg { flex: none; }
+#title { font-weight: 700; }
+#meta { margin-left: auto; color: var(--faint); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+main { padding: 2px 14px 4px; max-height: 470px; overflow: auto; }
+
+.q + .q { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--rule); }
+.topic { color: var(--clay); }
+.ask { margin: 0 0 6px; font-weight: 700; }
+.hint { color: var(--faint); margin: -4px 0 6px; }
+
+/* picker rows: ❯ marks where you are, orange marks what you picked */
+.opt { display: grid; grid-template-columns: 16px 3.6ch 1fr; width: 100%; text-align: left; padding: 3px 4px; margin: 0;
+  border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.opt .ptr { color: var(--clay); visibility: hidden; }
+.opt .num { color: var(--faint); }
+.opt .l { font-weight: 600; }
+.opt .d { grid-column: 3; color: var(--dim); font-size: 11.5px; line-height: 1.45; }
+.opt:hover .ptr, .opt:focus-visible .ptr, .opt.on .ptr { visibility: visible; }
+.opt:hover, .opt:focus-visible { background: rgba(255,255,255,.035); outline: none; }
+.opt.on { background: var(--clay-wash); }
+.opt.on .l, .opt.on .num { color: var(--clay); }
+.other { display: grid; grid-template-columns: 16px 3.6ch 1fr; align-items: start; padding: 3px 4px; }
+.other .ptr { color: var(--clay); visibility: hidden; } .other:focus-within .ptr { visibility: visible; }
+.other .num { color: var(--faint); }
+textarea { width: 100%; resize: none; border: 0; border-bottom: 1px solid var(--rule); background: none; color: var(--text);
+  font: inherit; padding: 0 0 3px; outline: none; caret-color: var(--clay); overflow: hidden; }
+textarea::placeholder { color: var(--faint); }
+textarea:focus { border-bottom-color: var(--clay); }
+.note textarea { border: 1px solid var(--rule); background: var(--sunk); padding: 6px 8px; }
+.note textarea:focus { border-color: var(--clay); }
+.note { margin-top: 8px; }
+
+pre { margin: 0; padding: 8px 10px; background: var(--sunk); font: inherit; font-size: 12px; white-space: pre-wrap; word-break: break-word;
+  max-height: 220px; overflow: auto; border-left: 2px solid var(--rule); }
+pre .ps { color: var(--clay); user-select: none; }
+.del { color: var(--del); display: block; } .add { color: var(--add); display: block; }
+.path { color: var(--dim); margin-bottom: 6px; word-break: break-all; }
+.muted { color: var(--dim); margin: 6px 0 0; }
+.plan { background: var(--sunk); padding: 2px 12px; max-height: 300px; overflow: auto; border-left: 2px solid var(--clay); }
+.plan h1, .plan h2, .plan h3 { font-size: 12.5px; margin: 10px 0 2px; color: var(--clay); }
+.plan p, .plan li { margin: 3px 0; } .plan ul, .plan ol { padding-left: 18px; margin: 3px 0; }
+.plan code { color: #E9C46A; } .plan pre { border: 0; padding: 4px 0; }
+
+footer { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 14px 12px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px 5px 6px; border: 1px solid var(--rule); background: var(--sunk);
+  color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.btn kbd { font: inherit; font-size: 10.5px; min-width: 17px; padding: 0 4px; text-align: center; color: var(--dim);
+  border: 1px solid var(--rule); border-bottom-width: 2px; background: var(--bg); }
+.btn:hover { border-color: var(--faint); }
+.btn:active { transform: translateY(1px); }
+.btn.primary { background: var(--clay); border-color: var(--clay); color: #fff; }
+.btn.primary kbd { color: #fff; border-color: rgba(255,255,255,.45); background: rgba(0,0,0,.12); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.bad:hover { border-color: var(--del); color: var(--del); }
+.btn:disabled { opacity: .4; cursor: default; filter: none; }
+.link { margin-left: auto; border: 0; background: none; color: var(--faint); font: inherit; font-size: 11.5px; cursor: pointer; padding: 4px 0; }
+.link kbd { font: inherit; border: 1px solid var(--rule); padding: 0 4px; margin-right: 6px; }
+.link:hover { color: var(--text); }
+.hidden { display: none !important; }
+:focus-visible { outline: 1px solid var(--clay); outline-offset: 2px; }
+::-webkit-scrollbar { width: 6px; } ::-webkit-scrollbar-thumb { background: var(--rule); }
+@media (prefers-reduced-motion: reduce) { #card { animation: none; } }
+
+/* project color chips (color comes from window.projectColor) */
+.dot { display: inline-block; width: 8px; height: 8px; margin-right: 7px; vertical-align: 1px; flex: none; }
+/* tabs when several projects are waiting on you */
+#tabs { display: flex; gap: 2px; padding: 0 14px; overflow-x: auto; border-bottom: 1px solid var(--rule); }
+#tabs:empty { display: none; }
+.tab { border: 0; background: none; color: var(--dim); font: inherit; font-size: 11.5px; padding: 5px 9px 6px; cursor: pointer; white-space: nowrap;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--text); }
+.tab.on { color: var(--text); border-bottom-color: var(--clay); }

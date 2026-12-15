@@ -15,11 +15,12 @@ use tauri::menu::{CheckMenuItemBuilder, Menu, MenuBuilder, MenuItemBuilder, Subm
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
 
-const BASE_W: f64 = 200.0;
+const BASE_W: f64 = 240.0; // wide enough for "project · step" in the bubble
 const BASE_H: f64 = 210.0;
 const CARD_W: f64 = 390.0;
 const TRICKS: [&str; 12] = ["yawn", "stretch", "exercise", "squats", "spin", "dance", "wave", "excited", "look", "walk", "backflip", "sneeze"];
 const SIZES: [(&str, f64); 4] = [("Small", 0.8), ("Medium", 1.0), ("Large", 1.3), ("Huge", 1.7)];
+const HIDE_FOR: [(&str, u64); 4] = [("15 minutes", 15), ("30 minutes", 30), ("1 hour", 60), ("2 hours", 120)];
 
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(rename_all = "camelCase", default)]
@@ -52,6 +53,9 @@ struct Shared {
     deferred: HashSet<String>, // questions you chose to answer in the terminal
     cfg: Cfg,
     next_id: u64,
+    selected: Option<u64>, // the card tab you picked; defaults to the oldest question
+    hide_gen: u64,          // bumps on every hide/show so an old hide timer can't reappear the pet
+    hidden_until: Option<Option<u64>>, // Some(None) = hidden until you bring it back
 }
 
 fn lock(app: &AppHandle) -> MutexGuard<'_, Shared> {
@@ -84,9 +88,22 @@ fn save_cfg(app: &AppHandle) {
 }
 
 // ---------- mood ----------
+fn project_of(ev: &Value) -> String {
+    ev["cwd"].as_str().and_then(|c| std::path::Path::new(c).file_name()).and_then(|f| f.to_str()).unwrap_or("").to_string()
+}
+
 fn mood(app: &AppHandle) -> Value {
     let g = lock(app);
-    let mut m = serde_json::to_value(g.sessions.summary(now_ms())).unwrap();
+    let asking: Vec<String> = g.queue.iter().filter_map(|p| p.ev["session_id"].as_str().map(String::from)).collect();
+    let mut m = serde_json::to_value(g.sessions.summary(now_ms(), &asking)).unwrap();
+    // let the project list jump straight to a project's waiting question
+    if let Some(list) = m["list"].as_array_mut() {
+        for item in list {
+            if let Some(q) = g.queue.iter().find(|q| q.ev["session_id"] == item["id"]) {
+                item["promptId"] = json!(q.id);
+            }
+        }
+    }
     match g.queue.len() {
         0 => {}
         1 => (m["state"], m["label"]) = (json!("prompt"), json!("I need your input!")),
@@ -133,12 +150,13 @@ fn cancel(app: &AppHandle, id: u64) {
 // ---------- prompt card ----------
 fn current_prompt_value(app: &AppHandle) -> Value {
     let g = lock(app);
-    let Some(p) = g.queue.first() else { return Value::Null };
-    let project = p.ev["cwd"].as_str().and_then(|c| std::path::Path::new(c).file_name()).and_then(|f| f.to_str()).unwrap_or("");
+    let Some(p) = g.selected.and_then(|id| g.queue.iter().find(|p| p.id == id)).or(g.queue.first()) else { return Value::Null };
+    // one tab per waiting question, so several projects can be answered in any order
+    let tabs: Vec<Value> = g.queue.iter().map(|q| json!({ "id": q.id, "project": project_of(&q.ev), "kind": bridge::kind_of(&q.ev), "tool": q.ev["tool_name"] })).collect();
     json!({
         "id": p.id, "kind": bridge::kind_of(&p.ev), "tool": p.ev["tool_name"], "input": p.ev["tool_input"],
         "canAlways": p.ev["permission_suggestions"].as_array().is_some_and(|a| !a.is_empty()),
-        "project": project, "total": g.queue.len(),
+        "project": project_of(&p.ev), "total": g.queue.len(), "tabs": tabs,
     })
 }
 
@@ -155,12 +173,38 @@ fn card_pos(app: &AppHandle, cw: f64, ch: f64) -> Option<(f64, f64)> {
     Some((x, y))
 }
 
-fn place_card(app: &AppHandle) {
-    let Some(card) = app.get_webview_window("card") else { return };
-    let Ok(s) = card.scale_factor() else { return };
-    let Ok(z) = card.outer_size().map(|z| z.to_logical::<f64>(s)) else { return };
+fn place(app: &AppHandle, label: &str) {
+    let Some(w) = app.get_webview_window(label) else { return };
+    let Ok(s) = w.scale_factor() else { return };
+    let Ok(z) = w.outer_size().map(|z| z.to_logical::<f64>(s)) else { return };
     if let Some((x, y)) = card_pos(app, z.width, z.height) {
-        let _ = card.set_position(LogicalPosition::new(x, y));
+        let _ = w.set_position(LogicalPosition::new(x, y));
+    }
+}
+fn place_card(app: &AppHandle) {
+    place(app, "card");
+    place(app, "panel");
+}
+
+/// A frameless card window next to the pet (the prompt card and the project list).
+fn float_window(app: &AppHandle, label: &str, url: &str, focus: bool) {
+    let (x, y) = card_pos(app, CARD_W, 320.0).unwrap_or((100.0, 100.0));
+    let built = WebviewWindowBuilder::new(app, label, WebviewUrl::App(url.into()))
+        .title("Claude Pet")
+        .inner_size(CARD_W, 320.0)
+        .position(x, y)
+        .transparent(true)
+        .decorations(false)
+        .resizable(false)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .visible_on_all_workspaces(true)
+        .focused(focus)
+        .accept_first_mouse(true)
+        .build();
+    if let Err(e) = built {
+        eprintln!("Claude Pet: {label} window failed: {e}");
     }
 }
 
@@ -175,26 +219,7 @@ fn show_card(app: &AppHandle) {
         (false, Some(_)) => {
             let _ = app.emit("prompt", current_prompt_value(app));
         }
-        (false, None) => {
-            let (x, y) = card_pos(app, CARD_W, 320.0).unwrap_or((100.0, 100.0));
-            let built = WebviewWindowBuilder::new(app, "card", WebviewUrl::App("prompt.html".into()))
-                .title("Claude Pet")
-                .inner_size(CARD_W, 320.0)
-                .position(x, y)
-                .transparent(true)
-                .decorations(false)
-                .resizable(false)
-                .shadow(false)
-                .always_on_top(true)
-                .skip_taskbar(true)
-                .visible_on_all_workspaces(true)
-                .focused(false) // never steal your keystrokes
-                .accept_first_mouse(true)
-                .build();
-            if let Err(e) = built {
-                eprintln!("Claude Pet: card window failed: {e}");
-            }
-        }
+        (false, None) => float_window(app, "card", "prompt.html", false), // never steal your keystrokes
     }
 }
 
@@ -269,21 +294,49 @@ fn menu(app: AppHandle, window: WebviewWindow) {
     }
 }
 
+/// Bring the prompt card forward, optionally switching to one project's question.
 #[tauri::command]
-fn open_card(app: AppHandle) {
+fn open_card(app: AppHandle, id: Option<u64>) {
+    if id.is_some() {
+        lock(&app).selected = id;
+        let _ = app.emit("prompt", current_prompt_value(&app));
+    }
     if let Some(c) = app.get_webview_window("card") {
         let _ = c.show();
         let _ = c.set_focus();
     }
 }
 
+/// Switch the card to another waiting question (its tabs).
 #[tauri::command]
-fn card_size(app: AppHandle, h: f64) {
-    let Some(card) = app.get_webview_window("card") else { return };
-    let max = work_area(&card).map(|a| a.3 - 16.0).unwrap_or(700.0);
+fn select_prompt(app: AppHandle, id: u64) {
+    lock(&app).selected = Some(id);
+    let _ = app.emit("prompt", current_prompt_value(&app));
+}
+
+// async so building the window can't deadlock on Windows
+#[tauri::command]
+async fn open_panel(app: AppHandle) {
+    match app.get_webview_window("panel") {
+        Some(p) => { let _ = p.close(); } // clicking again toggles it shut
+        None => float_window(&app, "panel", "sessions.html", true),
+    }
+}
+
+#[tauri::command]
+async fn close_panel(app: AppHandle) {
+    if let Some(p) = app.get_webview_window("panel") {
+        let _ = p.close();
+    }
+}
+
+/// Card-style windows report their content height; we size and re-anchor them next to the pet.
+#[tauri::command]
+fn card_size(app: AppHandle, window: WebviewWindow, h: f64) {
+    let max = work_area(&window).map(|a| a.3 - 16.0).unwrap_or(700.0);
     if h.is_finite() {
-        let _ = card.set_size(LogicalSize::new(CARD_W, h.min(max).max(80.0)));
-        place_card(&app);
+        let _ = window.set_size(LogicalSize::new(CARD_W, h.min(max).max(60.0)));
+        place(&app, window.label());
     }
 }
 
@@ -300,6 +353,9 @@ async fn card_answer(app: AppHandle, r: Value) {
         let mut g = lock(&app);
         let Some(i) = g.queue.iter().position(|p| p.id == id) else { return };
         let it = g.queue.remove(i);
+        if g.selected == Some(id) {
+            g.selected = None;
+        }
         if r["action"] == "terminal" && it.event == "PreToolUse" {
             g.deferred.insert(it.key.clone());
         }
@@ -384,9 +440,25 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     }
     let chk = |id: &str, text: &str, on: bool| CheckMenuItemBuilder::with_id(id, text).checked(on).build(app);
     let mut b = MenuBuilder::new(app).item(&MenuItemBuilder::with_id("status", status).enabled(false).build(app)?);
+    let hidden = lock(app).hidden_until;
+    if let Some(until) = hidden {
+        b = b.text("show", "Show Clawd");
+        if let Some(t) = until {
+            let mins = t.saturating_sub(now_ms()).div_ceil(60_000);
+            b = b.item(&MenuItemBuilder::with_id("hidden", format!("Comes back in {mins} min")).enabled(false).build(app)?);
+        }
+    }
+    if m["sessions"].as_u64().unwrap_or(0) > 0 {
+        b = b.text("panel", "Show all projects…");
+    }
     if !hooked {
         b = b.text("connect", "⚠ Connect to Claude Code…");
     }
+    let mut hide = SubmenuBuilder::new(app, "Hide");
+    for (l, mins) in HIDE_FOR {
+        hide = hide.text(format!("hide:{mins}"), format!("For {l}"));
+    }
+    let hide = hide.separator().text("hide:0", "Until I bring it back").build()?;
     b.separator()
         .text("trick:happy", "Pet me")
         .item(&tricks.build()?)
@@ -402,7 +474,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .text(if hooked { "disconnect" } else { "connect" }, if hooked { "Disconnect from Claude Code" } else { "Connect to Claude Code" })
         .text("settings", "Open Claude settings file")
         .separator()
-        .text("hide", "Hide for 30 minutes")
+        .item(&hide)
         .text("quit", "Quit Claude Pet")
         .build()
 }
@@ -458,15 +530,12 @@ fn on_menu(app: &AppHandle, id: &str) {
             }
         }
         "settings" => open_path(&hooks::settings_file()),
-        "hide" => {
-            if let Some(w) = app.get_webview_window("pet") {
-                let _ = w.hide();
-                thread::spawn(move || {
-                    thread::sleep(Duration::from_secs(30 * 60));
-                    let _ = w.show();
-                });
-            }
+        "show" => show_pet(app),
+        "panel" => {
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { open_panel(app).await });
         }
+        h if h.starts_with("hide:") => hide_pet(app, h[5..].parse().ok().filter(|m| *m > 0)),
         "quit" => app.exit(0),
         t if t.starts_with("trick:") => {
             let _ = app.emit("trick", &t[6..]);
@@ -478,6 +547,44 @@ fn on_menu(app: &AppHandle, id: &str) {
         }
         _ => {}
     }
+    refresh_tray(app);
+}
+
+/// Hide Clawd for `mins` minutes, or until you bring it back (tray menu, tray click, or opening the app again).
+fn hide_pet(app: &AppHandle, mins: Option<u64>) {
+    let gen = {
+        let mut g = lock(app);
+        g.hide_gen += 1;
+        g.hidden_until = Some(mins.map(|m| now_ms() + m * 60_000));
+        g.hide_gen
+    };
+    if let Some(w) = app.get_webview_window("pet") {
+        let _ = w.hide();
+    }
+    if let Some(p) = app.get_webview_window("panel") {
+        let _ = p.close();
+    }
+    if let Some(m) = mins {
+        let app = app.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_secs(m * 60));
+            if lock(&app).hide_gen == gen {
+                show_pet(&app); // only if nobody showed or re-hid it in the meantime
+            }
+        });
+    }
+}
+
+fn show_pet(app: &AppHandle) {
+    let was_hidden = {
+        let mut g = lock(app);
+        g.hide_gen += 1;
+        g.hidden_until.take().is_some()
+    };
+    if let Some(w) = app.get_webview_window("pet") {
+        let _ = w.show();
+    }
+    let _ = app.emit("trick", if was_hidden { "excited" } else { "wave" });
     refresh_tray(app);
 }
 
@@ -534,15 +641,14 @@ fn main() {
         }
     }
 
-    let builder = tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _, _| {
-        let _ = app.emit("trick", "wave");
-    }));
+    // opening the app again while it runs brings Clawd back
+    let builder = tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, _, _| show_pet(app)));
     #[cfg(not(target_os = "linux"))]
     let builder = builder.plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None));
 
     builder
         .manage(Mutex::new(Shared::default()))
-        .invoke_handler(tauri::generate_handler![hello, bounds, move_to, rest, ignore, menu, open_card, card_size, current_prompt, card_answer])
+        .invoke_handler(tauri::generate_handler![hello, bounds, move_to, rest, ignore, menu, open_card, select_prompt, open_panel, close_panel, card_size, current_prompt, card_answer])
         .on_menu_event(|app, e| on_menu(app, e.id().as_ref()))
         .setup(|app| {
             #[cfg(target_os = "macos")]
@@ -561,11 +667,7 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_tray_icon_event(|tray, e| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
-                        let app = tray.app_handle();
-                        if let Some(w) = app.get_webview_window("pet") {
-                            let _ = w.show();
-                        }
-                        let _ = app.emit("trick", "wave");
+                        show_pet(tray.app_handle());
                     }
                 })
                 .build(app)?;
@@ -578,7 +680,8 @@ fn main() {
                     tick += 1;
                     if tick % 40 == 0 {
                         push_mood(&handle);
-                        let key = format!("{}{}{}", mood(&handle), serde_json::to_string(&lock(&handle).cfg).unwrap_or_default(), hooks::installed(&hooks::settings_file()));
+                        let hidden = lock(&handle).hidden_until.map(|u| u.map(|t| t.saturating_sub(now_ms()) / 60_000));
+                        let key = format!("{}{}{}{:?}", mood(&handle), serde_json::to_string(&lock(&handle).cfg).unwrap_or_default(), hooks::installed(&hooks::settings_file()), hidden);
                         if key != menu_key {
                             menu_key = key;
                             refresh_tray(&handle);
