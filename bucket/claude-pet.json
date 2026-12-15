@@ -1,13 +1,13 @@
 {
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Clawd, the Claude Code pixel mascot, as a desktop pet that reacts to Claude Code",
   "homepage": "https://github.com/affx08/claude-pet",
   "license": "MIT",
   "notes": "Right-click Clawd and pick \"Connect to Claude Code\".",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/affx08/claude-pet/releases/download/v0.3.1/claude-pet-windows-x64.exe#/claude-pet.exe",
-      "hash": "f340fcac6565c0f48f36892f2da2ff96bc5d54e6d3959dc390c2ae12457f492b"
+      "url": "https://github.com/affx08/claude-pet/releases/download/v0.3.2/claude-pet-windows-x64.exe#/claude-pet.exe",
+      "hash": "f474b2c2c57db6d4a0107c4010badccd7ba285160e09d3ccb6e83ddbf51cbc03"
     }
   },
   "bin": "claude-pet.exe",
